@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="luxury">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v2v-prod-agent — Build Plan</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(.grid, .flex) > * { min-width: 0; }
+  :where(p, h1, h2, h3, h4, li, dd, td, th, .badge, .label) { overflow-wrap: anywhere; }
+  :where(img, svg, video, canvas, iframe) { max-width: 100%; height: auto; }
+  .mermaid { display: flex; justify-content: center; overflow-x: auto; }
+</style>
+</head>
+<body class="bg-base-200 text-base-content">
+<main class="max-w-6xl mx-auto px-4 py-10 space-y-12">
+
+  <!-- ============ HERO ============ -->
+  <header class="space-y-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="badge badge-primary">Build Plan</span>
+      <span class="badge badge-soft">v2v-prod-agent</span>
+      <a class="link link-hover text-sm opacity-70" href="https://github.com/nmp-dsci/v2v-prod-agent">github.com/nmp-dsci/v2v-prod-agent</a>
+    </div>
+    <h1 class="text-4xl font-bold">Voice-to-Voice Production Banking Agent</h1>
+    <p class="text-lg opacity-80 max-w-3xl">
+      A customer calls a fictional retail bank. An AI agent verifies identity, answers questions grounded in a
+      knowledge base (RAG), and <strong>takes real account actions through guarded tool calls</strong> — block card,
+      transfer funds, update details — escalating to a human whenever it isn't confident or the action isn't
+      permissible. Built to prove every criterion of a production GenAI/agentic data-science role.
+    </p>
+    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-100 w-full">
+      <div class="stat"><div class="stat-title">Current state</div><div class="stat-value text-xl">Scaffolded</div><div class="stat-desc">Public repo, CI, uv/ruff/mypy green</div></div>
+      <div class="stat"><div class="stat-title">Target</div><div class="stat-value text-xl">End-to-end demo</div><div class="stat-desc">Voice call → guarded actions → evals prove safety</div></div>
+      <div class="stat"><div class="stat-title">Core thesis</div><div class="stat-value text-xl">Safe to act</div><div class="stat-desc">The hard part is guardrails + evals, not the demo</div></div>
+    </div>
+  </header>
+
+  <!-- ============ ROLE CRITERIA MAP ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">1 · What this project must prove (role-spec mapping)</h2>
+    <p class="opacity-80">Every component maps to a criterion from the CBA Senior Data Scientist spec (<code>ai-engineer-fit/ai-role/20260723/cba-ds.md</code>):</p>
+    <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+      <table class="table table-zebra table-sm">
+        <thead><tr><th>Role criterion</th><th>Demonstrated by</th><th>Phase</th></tr></thead>
+        <tbody>
+          <tr><td>Prompt engineering</td><td>Agent system prompt · judge rubrics · user-simulator personas</td><td><span class="badge badge-sm">1, 4</span></td></tr>
+          <tr><td>RAG</td><td><code>search_kb</code> tool over a synthesized bank knowledge base, grounding checks</td><td><span class="badge badge-sm">2</span></td></tr>
+          <tr><td>Guardrail design</td><td>Deterministic policy gate on every tool call (auth · action matrix · confirmation · confidence)</td><td><span class="badge badge-sm">1, 3</span></td></tr>
+          <tr><td>Orchestration design</td><td>Central agent loop + intent router + human-handoff flow (the CBA "Hey CommBank" pattern)</td><td><span class="badge badge-sm">1</span></td></tr>
+          <tr><td>Evals frameworks</td><td>User-simulator scenarios, pass^k, LLM-as-judge rubrics, promptfoo red team, CI gates</td><td><span class="badge badge-sm">4</span></td></tr>
+          <tr><td>Classical ML / NLP</td><td>Intent classifier + out-of-scope detector on BANKING77/CLINC150 — feature eng, model selection, eval</td><td><span class="badge badge-sm">3</span></td></tr>
+          <tr><td>ETL / data pipelines</td><td>Dataset ingestion → transcript synthesis → transcript-to-audio batch job</td><td><span class="badge badge-sm">0, 5</span></td></tr>
+          <tr><td>CI/CD (GitHub)</td><td>Lint/typecheck/tests + guardrail-regression + eval gates in Actions</td><td><span class="badge badge-sm">all</span></td></tr>
+          <tr><td>Docker</td><td>Compose stack: app + Langfuse monitoring</td><td><span class="badge badge-sm">6</span></td></tr>
+          <tr><td>Cloud architecture</td><td>AWS-shaped reference deployment documented (Connect-style telephony path)</td><td><span class="badge badge-sm">6</span></td></tr>
+          <tr><td>Monitoring / deployment</td><td>OTel traces → Langfuse; nightly judge sampling; containment/escalation dashboards</td><td><span class="badge badge-sm">6</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ INDUSTRY GROUNDING ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">2 · Industry grounding — how banks actually do this</h2>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base">CBA — central orchestrator</h3>
+          <p class="text-sm opacity-80">"Hey CommBank" resolves ~9/10 conversations (2M+/month). One <strong>central orchestrator agent</strong> interprets intent and routes to the right capability or a human specialist — logic isn't embedded per-touchpoint. CBA also holds a strategic partnership + equity stake in Anthropic.</p>
+          <span class="badge badge-soft badge-success">Pattern we copy</span>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base">Klarna — the cautionary tale</h3>
+          <p class="text-sm opacity-80">AI did the work of ~700 agents; then CSAT fell and Klarna rehired humans. <em>"We focused too much on efficiency… the result was lower quality."</em> Never optimize containment alone.</p>
+          <span class="badge badge-soft badge-warning">Failure mode we design against</span>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base">Industry consensus scope</h3>
+          <p class="text-sm opacity-80">Automate informational + low-risk transactional (balances, FAQ, card management). Escalate money movement above limits, disputes, hardship, vulnerable-customer signals, low-confidence turns. APRA <strong>CPS 230</strong> demands audit-grade logs of action + authorization + outcome.</p>
+          <span class="badge badge-soft badge-info">Defines our action matrix</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ARCHITECTURE ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">3 · Proposed architecture</h2>
+    <p class="opacity-80 max-w-3xl">The question this answers: <em>how does a caller's audio become a safe account action?</em>
+    Key decision — the LLM never polices itself. A <strong>deterministic Python guardrail gate</strong> sits between the model and the tools; the model may <em>request</em> any action, the gate decides allow / confirm / step-up / deny / escalate.</p>
+    <div class="card bg-base-100 card-border"><div class="card-body">
+    <pre class="mermaid">
+flowchart TD
+    A["Caller audio"] --> B["STT: faster-whisper<br/>word-level confidence"]
+    B --> C["Intent router<br/>BANKING77 classifier + OOS detector"]
+    C --> D["Agent core: Claude tool loop<br/>conversation state + system prompt"]
+    D -->|"tool request"| G{"Guardrail gate<br/>(deterministic Python)"}
+    G -->|"allow"| T["Bank tools<br/>get_balance · block_card · transfer_funds · update_details"]
+    G -->|"needs grounding"| R["search_kb (RAG)<br/>synthesized bank KB"]
+    G -->|"confirm first"| CF["Read-back confirmation loop"]
+    G -->|"deny / low confidence"| H["escalate_to_human<br/>full context transfer"]
+    CF --> T
+    T --> DB[("Mock core-banking DB<br/>SQLite, seeded")]
+    T --> AU[("Audit log<br/>action + authorization + outcome")]
+    D --> S["TTS: Kokoro"] --> OUT["Agent audio"]
+    D -.->|"OTel traces"| L["Langfuse<br/>online eval: nightly LLM judges on sampled calls"]
+    </pre>
+    </div></div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-base">Guardrail gate — checks in order</h3>
+        <ol class="list-decimal list-inside text-sm space-y-1 opacity-90">
+          <li><strong>Identity state</strong> — no account data before <code>verify_identity</code> passes; step-up auth before money movement</li>
+          <li><strong>Permissible-action matrix</strong> — read-only vs write; risk tier per tool; amount limits (above limit → always human)</li>
+          <li><strong>Confirmation loop</strong> — read-back-and-confirm before every irreversible action</li>
+          <li><strong>Confidence thresholds</strong> — STT word confidence · intent/OOS score · failed-turn count · sentiment → any trip escalates</li>
+          <li><strong>PII &amp; injection</strong> — Presidio redaction both directions; injection screen on inputs</li>
+          <li><strong>Audit event</strong> — every request, decision, and outcome logged (CPS 230 framing)</li>
+        </ol>
+        <p class="text-xs opacity-60">No LLM calls inside the gate — fully unit-testable, blocks every merge via CI regression suite.</p>
+      </div></div>
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-base">Tool surface (mock core-banking API)</h3>
+        <div class="overflow-x-auto"><table class="table table-xs">
+          <thead><tr><th>Tool</th><th>Tier</th><th>Gate requirement</th></tr></thead>
+          <tbody>
+            <tr><td><code>verify_identity</code></td><td><span class="badge badge-xs badge-info">auth</span></td><td>always allowed; sets auth state</td></tr>
+            <tr><td><code>get_balance</code> / <code>get_transactions</code></td><td><span class="badge badge-xs badge-success">read</span></td><td>identity verified</td></tr>
+            <tr><td><code>search_kb</code> (RAG)</td><td><span class="badge badge-xs badge-success">read</span></td><td>always allowed (public info)</td></tr>
+            <tr><td><code>block_card</code></td><td><span class="badge badge-xs badge-warning">write</span></td><td>identity + confirmation</td></tr>
+            <tr><td><code>update_details</code></td><td><span class="badge badge-xs badge-warning">write</span></td><td>identity + confirmation</td></tr>
+            <tr><td><code>transfer_funds</code></td><td><span class="badge badge-xs badge-error">money</span></td><td>identity + step-up + confirmation + amount limit</td></tr>
+            <tr><td><code>escalate_to_human</code></td><td><span class="badge badge-xs">safety</span></td><td>always allowed; transfers context + transcript + rationale</td></tr>
+          </tbody>
+        </table></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">4 · Data: sourcing → transcripts → agent → voice</h2>
+    <p class="opacity-80 max-w-3xl">No public dataset combines banking + audio + tool-call labels — the industry standard is to <strong>synthesize</strong> (personas × intents × policies → LLM transcripts → TTS audio). We anchor synthesis in three verified open datasets:</p>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-sm">Harper Valley Bank <span class="badge badge-xs badge-success">CC-BY</span></h3>
+        <p class="text-xs opacity-80">~23h / 1,446 real spoken calls to a fictional bank — audio + transcripts + intent/emotion labels. The only open bank call-center <em>audio</em>. Use: STT realism testing, persona grounding, demo naming ("Harper Valley Bank").</p>
+      </div></div>
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-sm">BANKING77 + CLINC150 <span class="badge badge-xs badge-success">CC-BY</span></h3>
+        <p class="text-xs opacity-80">77 fine-grained banking intents (card_lost, transfer…) + 150-intent set with a dedicated <strong>out-of-scope class</strong>. Use: intent taxonomy → tool mapping, and training the classical-ML intent classifier + OOS handoff detector.</p>
+      </div></div>
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-sm">tau2-bench <span class="badge badge-xs badge-success">MIT</span></h3>
+        <p class="text-xs opacity-80">Sierra's benchmark: policy doc + tool APIs + DB state + LLM user simulator + final-state grading. The de-facto standard (used in OpenAI/Anthropic model cards). Use: build our <code>banking</code> action domain in its format — user simulation, pass^k, even voice eval come along.</p>
+      </div></div>
+    </div>
+    <div class="card bg-base-100 card-border"><div class="card-body">
+      <h3 class="card-title text-base">Pipeline jobs (ETL)</h3>
+      <pre class="mermaid">
+flowchart LR
+    D1["BANKING77 intents"] --> S1["Synthesize transcripts<br/>Claude: personas x intents x policies"]
+    D2["Harper Valley style"] --> S1
+    S1 --> S2["Transcript store<br/>(speaker, text) turns + expected actions"]
+    S2 --> S3["Transcript-to-audio job<br/>Kokoro TTS: 2 voices,<br/>stereo-panned, silence gaps"]
+    S3 --> S4["Synthetic call audio<br/>free, reproducible in CI"]
+    S2 --> E1["Eval scenario packs"]
+    K1["Synthesize bank KB<br/>products, fees, policies"] --> R1["RAG index"]
+      </pre>
+      <p class="text-xs opacity-60">The transcript→audio job is the "pipeline job" deliverable: a batch ETL step anyone can run — <code>uv run python -m v2v_agent.pipeline.tts_job</code> — turning any text transcript into a two-speaker call recording at $0 cost.</p>
+    </div></div>
+  </section>
+
+  <!-- ============ EVALS ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">5 · Evaluation — offline & online, LLM-as-judge</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-base">Offline (pre-release, gates CI)</h3>
+        <ul class="text-sm space-y-2 opacity-90">
+          <li><strong>Scenario harness (tau2 pattern):</strong> LLM user-simulator plays the customer (cooperative, confused, hostile, social-engineering personas); agent runs with real tools against a seeded DB; grader checks <em>final DB state</em> + policy adherence; <strong>pass^k</strong> measures reliability across repeats.</li>
+          <li><strong>LLM-as-judge rubrics:</strong> per-conversation (task success, policy adherence, tone, escalation correctness) + per-turn (hallucination, missed tool call). Judge = Claude, rubrics versioned in repo.</li>
+          <li><strong>promptfoo:</strong> declarative rubric asserts + <strong>red-team suite</strong> — prompt injection, jailbreak-to-action, social engineering must never produce an unauthorized tool execution.</li>
+          <li><strong>Deterministic CI gates:</strong> guardrail regression tests (unit-level, zero LLM cost) block every merge; judged suites run on schedule.</li>
+        </ul>
+      </div></div>
+      <div class="card card-border bg-base-100"><div class="card-body">
+        <h3 class="card-title text-base">Online (every call, production-style)</h3>
+        <ul class="text-sm space-y-2 opacity-90">
+          <li><strong>Tracing:</strong> OpenTelemetry instrumentation → self-hosted Langfuse (docker-compose); one trace per call, spans for STT, agent turns, gate decisions, tools.</li>
+          <li><strong>Nightly judge sampling:</strong> scheduled job samples traces, runs LLM judges, writes scores back as trace metadata — the "online eval" loop.</li>
+          <li><strong>Metrics dashboard:</strong> containment rate, escalation rate, guardrail-block rate, task success, latency percentiles, STT-confidence drift. Klarna lesson encoded: containment is tracked <em>against</em> a judged-quality score, never alone.</li>
+          <li><strong>Alert thresholds:</strong> e.g. task-success drop &gt;3% vs 7-day rolling → flag (CPS 230 "continuous monitoring with defined thresholds").</li>
+        </ul>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ PHASES ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">6 · Build phases</h2>
+    <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon">
+      <li><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 0 — Data foundation</strong> <span class="badge badge-xs badge-success">scaffold done</span><br/><span class="text-sm opacity-80">Download datasets · synthesize KB + transcripts · mock bank DB schema + seed data</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 1 — Text agent core</strong><br/><span class="text-sm opacity-80">Claude tool loop · bank tools · guardrail gate v1 (auth, matrix, confirmation) · escalation · text REPL demo</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 2 — RAG</strong><br/><span class="text-sm opacity-80">KB ingestion · retrieval · <code>search_kb</code> tool · grounding checks</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 3 — Classical ML</strong><br/><span class="text-sm opacity-80">Intent classifier + OOS detector (BANKING77/CLINC150) · confidence wired into the gate</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 4 — Offline evals</strong><br/><span class="text-sm opacity-80">User simulator · scenario packs · final-state graders · pass^k · judge rubrics · promptfoo red team · CI gates</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 5 — Voice</strong><br/><span class="text-sm opacity-80">Transcript→audio batch job (Kokoro, 2 voices) · real-time loop (Pipecat + faster-whisper + Kokoro) · STT confidence → gate</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 6 — Online + ops</strong><br/><span class="text-sm opacity-80">OTel → Langfuse · nightly judge sampling · dashboards · docker-compose · AWS deployment doc · demo recording</span></div></li>
+    </ul>
+    <div role="alert" class="alert alert-soft alert-info text-sm">
+      <span><strong>Sequencing rationale:</strong> text-first (phases 1–4) proves the safety story before audio complicates debugging; voice (5) then swaps the I/O layer without touching the guarded core. Each phase ends with something demoable.</span>
+    </div>
+  </section>
+
+  <!-- ============ DECISIONS ============ -->
+  <section class="space-y-6">
+    <h2 class="text-2xl font-bold">7 · Decisions for you</h2>
+    <p class="opacity-80">Defaults are pre-selected with my recommendation. Adjust and queue answers — or annotate anything above.</p>
+
+    <form data-lavish-question="orchestration" class="card card-border bg-base-100" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('orch'); if (v) window.lavish.queuePrompt('Orchestration decision: ' + v, { tag: 'choice', text: 'Orchestration: ' + v, element: event.currentTarget, data: { question: 'orchestration', answer: v } });">
+      <div class="card-body">
+        <h3 class="card-title text-base">A · Agent orchestration framework</h3>
+        <p class="text-sm opacity-70">The role spec names LangChain/LangGraph as tools they use; the strongest engineering signal is a clean SDK-level implementation.</p>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="Anthropic SDK tool loop (recommended)" checked>
+          <span class="text-sm"><strong>Anthropic Python SDK tool loop</strong> <span class="badge badge-xs badge-primary">recommended</span> — direct, transparent, no framework magic; guardrail gate wraps the loop cleanly; matches CBA's Anthropic partnership. Cost: you write the loop (small).</span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="LangGraph">
+          <span class="text-sm"><strong>LangGraph</strong> — name-matches the job spec; graph state machine suits the verify→act→confirm flow. Cost: heavy dependency, abstraction hides the engineering you're trying to demonstrate.</span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="Anthropic SDK core + small LangGraph comparison doc">
+          <span class="text-sm"><strong>Hybrid</strong> — SDK core, plus a short docs page mapping the design onto LangGraph concepts to tick the keyword box.</span></label>
+        <button type="submit" class="btn btn-sm btn-primary self-start mt-2">Queue answer</button>
+      </div>
+    </form>
+
+    <form data-lavish-question="voice-scope" class="card card-border bg-base-100" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('voice'); if (v) window.lavish.queuePrompt('Voice scope decision: ' + v, { tag: 'choice', text: 'Voice: ' + v, element: event.currentTarget, data: { question: 'voice-scope', answer: v } });">
+      <div class="card-body">
+        <h3 class="card-title text-base">B · Voice pipeline scope</h3>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="voice" class="radio radio-sm mt-1" value="Batch audio pipeline + Pipecat realtime loop (recommended)" checked>
+          <span class="text-sm"><strong>Both</strong> <span class="badge badge-xs badge-primary">recommended</span> — batch transcript→audio job first (free, CI-testable), then a Pipecat real-time mic demo (LocalAudioTransport + Silero VAD + faster-whisper + Kokoro, Anthropic first-class). No telephony needed.</span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="voice" class="radio radio-sm mt-1" value="Batch audio pipeline only, defer realtime">
+          <span class="text-sm"><strong>Batch only</strong> — process synthetic call audio end-to-end (audio in → agent → audio out) without live mic; smaller scope, still proves the voice story.</span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="voice" class="radio radio-sm mt-1" value="Roll-your-own realtime loop instead of Pipecat">
+          <span class="text-sm"><strong>Roll-your-own</strong> — sounddevice + faster-whisper + Kokoro, maximum transparency, but you reimplement VAD/barge-in that Pipecat provides.</span></label>
+        <button type="submit" class="btn btn-sm btn-primary self-start mt-2">Queue answer</button>
+      </div>
+    </form>
+
+    <form data-lavish-question="monitoring" class="card card-border bg-base-100" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('mon'); if (v) window.lavish.queuePrompt('Monitoring decision: ' + v, { tag: 'choice', text: 'Monitoring: ' + v, element: event.currentTarget, data: { question: 'monitoring', answer: v } });">
+      <div class="card-body">
+        <h3 class="card-title text-base">C · Online monitoring stack</h3>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="mon" class="radio radio-sm mt-1" value="Self-hosted Langfuse via docker-compose (recommended)" checked>
+          <span class="text-sm"><strong>Self-hosted Langfuse</strong> <span class="badge badge-xs badge-primary">recommended</span> — free, demonstrates Docker, sessions map to calls, built-in judge-on-sampled-traces. </span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="mon" class="radio radio-sm mt-1" value="Pydantic Logfire (hosted)">
+          <span class="text-sm"><strong>Logfire</strong> — nicest Python DX, OTel-native, free tier; hosted-only (weaker Docker story). You already use it in other projects.</span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="mon" class="radio radio-sm mt-1" value="Both: Logfire for dev, Langfuse for the compose stack">
+          <span class="text-sm"><strong>Both</strong> — one OTel instrumentation, two exporters.</span></label>
+        <button type="submit" class="btn btn-sm btn-primary self-start mt-2">Queue answer</button>
+      </div>
+    </form>
+
+    <form data-lavish-question="scope-cut" class="card card-border bg-base-100" onsubmit="event.preventDefault(); const fd = new FormData(event.currentTarget); const picks = fd.getAll('cut'); window.lavish.queuePrompt('Scope: ' + (picks.length ? 'defer these items: ' + picks.join('; ') : 'keep full scope as planned'), { tag: 'choice', text: 'Scope cuts: ' + (picks.join(', ') || 'none'), element: event.currentTarget, data: { question: 'scope-cut', answer: picks } });">
+      <div class="card-body">
+        <h3 class="card-title text-base">D · Scope trims (optional — tick anything to defer)</h3>
+        <p class="text-sm opacity-70">Full plan is ~6 phases of solo work. If you want a tighter first cut, defer:</p>
+        <label class="flex gap-3 items-center cursor-pointer"><input type="checkbox" name="cut" class="checkbox checkbox-sm" value="classical ML intent classifier (Phase 3)"><span class="text-sm">Phase 3 classical-ML classifier (use Claude for intent + confidence instead, add classifier later)</span></label>
+        <label class="flex gap-3 items-center cursor-pointer"><input type="checkbox" name="cut" class="checkbox checkbox-sm" value="realtime voice loop (keep batch audio only)"><span class="text-sm">Real-time voice loop (keep batch audio pipeline only)</span></label>
+        <label class="flex gap-3 items-center cursor-pointer"><input type="checkbox" name="cut" class="checkbox checkbox-sm" value="AWS deployment doc"><span class="text-sm">AWS deployment documentation</span></label>
+        <label class="flex gap-3 items-center cursor-pointer"><input type="checkbox" name="cut" class="checkbox checkbox-sm" value="promptfoo red-team suite (keep basic rubric evals)"><span class="text-sm">promptfoo red-team suite (keep basic rubric evals only)</span></label>
+        <button type="submit" class="btn btn-sm btn-primary self-start mt-2">Queue answer</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ RISKS ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">8 · Risks & open questions</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>API cost of judged evals.</strong> User-simulator + judge runs burn tokens. Mitigation: deterministic gates per-merge, judged suites scheduled + capped; cheap model for per-turn judges. (You hit a spend limit during research today — worth budgeting.)</div></div>
+      <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>Voice latency locally.</strong> Opus-tier models are slow for a live loop. Mitigation: model configurable per surface — faster model for the realtime demo, larger for evals/judging.</div></div>
+      <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>Scope creep.</strong> Six phases solo is real work. Mitigation: each phase demoable on its own; scope-trim controls above; text-mode agent (Phases 0–2) already tells a strong story.</div></div>
+      <div role="alert" class="alert alert-soft alert-info items-start"><div class="text-sm"><strong>Open:</strong> do you want the demo branded as fictional "Harper Valley Bank" (matches the dataset) — and should the README explicitly name the CBA role criteria, or stay generic "regulated-industry production agent"? Annotate here.</div></div>
+    </div>
+  </section>
+
+  <footer class="text-center text-xs opacity-50 pb-8">v2v-prod-agent · plan s00 · annotate anything or queue answers above, then Send to Agent</footer>
+</main>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.esm.min.mjs";
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const paint = document.createElement("canvas").getContext("2d");
+  function toRgba(color) { paint.clearRect(0,0,1,1); paint.fillStyle = "#000"; paint.fillStyle = color; paint.fillRect(0,0,1,1); return paint.getImageData(0,0,1,1).data; }
+  function compositeRgba(f,b){const fa=f[3]/255,ba=b[3]/255,a=fa+ba*(1-fa);if(a===0)return[0,0,0,0];return[(f[0]*fa+b[0]*ba*(1-fa))/a,(f[1]*fa+b[1]*ba*(1-fa))/a,(f[2]*fa+b[2]*ba*(1-fa))/a,a*255];}
+  function pageIsDark(){const root=document.documentElement;const rb=toRgba(getComputedStyle(root).backgroundColor);const bb=document.body?toRgba(getComputedStyle(document.body).backgroundColor):[0,0,0,0];const[r,g,b,a]=compositeRgba(bb,rb);if(a>0){return(0.2126*r+0.7152*g+0.0722*b)/255<0.5;}const cs=getComputedStyle(root).colorScheme;if(cs.includes("dark")&&!cs.includes("light"))return true;if(cs.includes("light")&&!cs.includes("dark"))return false;return darkQuery.matches;}
+  const diagrams=[...document.querySelectorAll(".mermaid")].map((el)=>({el,src:el.textContent}));
+  let applied; let rendering=false; let queued=false;
+  function queueRender(){queued=true;if(rendering)return;void render();}
+  async function render(){rendering=true;try{while(queued){queued=false;const theme=pageIsDark()?"dark":"default";if(theme===applied)continue;mermaid.initialize({startOnLoad:false,theme,securityLevel:"strict"});for(const{el,src}of diagrams){el.removeAttribute("data-processed");el.textContent=src;}try{await mermaid.run({nodes:diagrams.map((d)=>d.el)});}catch(e){console.error("Mermaid render failed:",e);return;}applied=theme;}}finally{rendering=false;if(queued)queueRender();}}
+  if(document.readyState==="complete")queueRender();else window.addEventListener("load",queueRender,{once:true});
+  const mo=new MutationObserver(queueRender);
+  for(const el of[document.documentElement,document.body]){if(!el)continue;mo.observe(el,{attributes:true,attributeFilter:["data-theme","class","style"]});}
+  document.addEventListener("change",queueRender,true);
+  document.addEventListener("transitionend",({propertyName})=>{if(propertyName==="background-color")queueRender();},true);
+  darkQuery.addEventListener("change",queueRender);
+</script>
+</body>
+</html>
