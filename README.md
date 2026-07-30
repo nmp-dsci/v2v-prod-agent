@@ -1,0 +1,105 @@
+# v2v-prod-agent — Voice-to-Voice Production Banking Agent
+
+A voice-to-voice customer-service agent for a fictional retail bank ("Harper Valley Bank"),
+built to production standards: a customer calls in, the agent verifies identity, answers
+questions grounded in a knowledge base (RAG), and **takes real actions through guarded tool
+calls** (block card, transfer funds, update details) — escalating to a human call-center
+agent whenever it is not confident or the requested action is not permissible.
+
+This project demonstrates the full production-agent lifecycle expected of a GenAI /
+Agentic-systems data scientist in a regulated industry: data pipelines, agent orchestration,
+guardrail design, RAG, offline + online evaluation with LLM-as-judge, monitoring, CI/CD,
+and Docker deployment.
+
+## Why this project
+
+Banks are replacing first-line call centers with AI voice agents. The hard part is not the
+demo — it is making the agent **safe enough to act**: identity verification before any
+account access, a permissible-action matrix, explicit customer confirmation before
+irreversible actions, confidence thresholds that route the caller to a human instead of
+guessing, PII redaction, audit logging, and an evaluation harness that proves all of it
+holds under adversarial pressure.
+
+## Architecture
+
+```text
+                        ┌────────────────────────────────────────────────┐
+ caller audio ──► STT ──►│                 AGENT CORE (Claude)            │──► TTS ──► agent audio
+ (faster-whisper,       │  orchestration loop · conversation state       │   (Kokoro)
+  word confidence)      │                                                │
+                        │   tools:                                       │
+                        │   ├─ verify_identity      ┌──────────────────┐ │
+                        │   ├─ get_balance          │  GUARDRAIL GATE  │ │
+                        │   ├─ block_card          ─►  every tool call │ │
+                        │   ├─ transfer_funds       │  passes through: │ │
+                        │   ├─ update_details       │  · auth state    │ │
+                        │   ├─ search_kb (RAG)      │  · action matrix │ │
+                        │   └─ escalate_to_human    │  · confirmation  │ │
+                        │                           │  · confidence    │ │
+                        └───────────┬───────────────│  · PII / inject  │ │
+                                    │               └────────┬─────────┘ │
+                                    ▼                        ▼
+                             mock bank DB (SQLite)      audit log
+                                    │
+                     OpenTelemetry traces ──► Langfuse (online eval: sampled
+                                              traces graded by LLM judges)
+```
+
+**Key design decision:** guardrails are a deterministic Python policy layer *between* the
+LLM and the tools — the model can request any action, but the gate decides whether it runs,
+requires confirmation, or forces escalation. The model is never trusted to police itself.
+
+## Data & pipeline
+
+| Source | Use |
+|---|---|
+| [Harper Valley Bank corpus](https://github.com/cricketclub/gridspace-stanford-harper-valley) (CC-BY) | Real spoken bank call-center audio + transcripts — STT realism, persona grounding |
+| [BANKING77](https://huggingface.co/datasets/PolyAI/banking77) (CC BY 4.0) | 77 banking intents — intent taxonomy, tool mapping, handoff thresholds |
+| [tau2-bench](https://github.com/sierra-research/tau2-bench) (MIT) | Domain format + LLM user-simulator pattern for end-to-end evals |
+| Synthesized transcripts + KB | LLM-generated bank product/policy docs and call transcripts seeded from the above |
+
+**Transcript → voice pipeline job:** a batch ETL step turns text transcripts into
+two-speaker call audio (Kokoro TTS, distinct customer/agent voices, stereo-panned) — free,
+reproducible synthetic call recordings for testing the speech layer end-to-end.
+
+## Evaluation
+
+- **Offline:** tau2-bench-style scenarios — an LLM user-simulator plays the customer, the
+  agent runs with real tools against a seeded mock DB, and graders check *final database
+  state* + policy adherence (pass^k reliability). Plus promptfoo rubric-graded transcript
+  evals and a red-team suite (prompt injection, social engineering, jailbreak-to-action).
+- **Online:** every call is traced (OpenTelemetry → Langfuse); sampled production traces
+  are graded nightly by LLM judges; dashboards track containment rate, escalation rate,
+  guardrail-block rate, and task success.
+- **CI gate:** deterministic guardrail regression tests + eval-spec validation block every
+  merge; the LLM-judged suite runs on a schedule.
+
+## Quick start
+
+```bash
+uv sync                      # install
+cp .env.example .env         # add ANTHROPIC_API_KEY
+uv run python -m v2v_agent   # text-mode agent REPL (voice: see docs/)
+make test                    # lint + typecheck + tests
+```
+
+## Project structure
+
+```text
+src/v2v_agent/
+  agent/        # Claude orchestration loop, conversation state, prompts
+  tools/        # bank tools (mock core-banking API over SQLite)
+  guardrails/   # policy gate: auth, action matrix, confirmation, confidence, PII
+  rag/          # knowledge-base ingestion, retrieval, search_kb tool
+  voice/        # STT (faster-whisper), TTS (Kokoro), VAD, realtime loop
+  pipeline/     # ETL: dataset download, transcript synthesis, transcript→audio job
+  evals/        # user simulator, LLM judges, scenario runner
+  monitoring/   # OTel instrumentation, Langfuse export
+evals/          # scenario packs, rubrics, promptfoo configs, red-team suite
+data/           # datasets (gitignored) + committed small samples
+tests/          # deterministic unit + guardrail regression tests
+```
+
+## Status
+
+🚧 Phase 0 — project scaffold and plan. See `ai_plans/` and `AGENTS.md` for the build plan.

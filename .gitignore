@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+
+# Data — downloaded datasets and generated artifacts stay out of git;
+# keep small committed samples for CI and quick demos.
+data/raw/*
+data/processed/*
+data/audio/*
+!data/**/.gitkeep
+!data/samples/
+!data/samples/**
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Monitoring stack local state
+langfuse-data/
+
+# OS / editor
+.DS_Store

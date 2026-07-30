@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Ruff lint
+        run: uvx ruff@0.14.2 check src tests scripts
+      - name: Ruff format check
+        run: uvx ruff@0.14.2 format --check src tests scripts
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: mypy (strict)
+        run: uv run mypy src
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      # Deterministic gates only: unit tests + guardrail regression suite.
+      # LLM-judged scenario evals run on a schedule, not per-merge (cost).
+      - name: Tests
+        run: uv run pytest -q
