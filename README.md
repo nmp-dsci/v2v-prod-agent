@@ -77,11 +77,19 @@ reproducible synthetic call recordings for testing the speech layer end-to-end.
 ## Quick start
 
 ```bash
-uv sync                      # install
+make install                 # uv sync + npm install
 cp .env.example .env         # add ANTHROPIC_API_KEY
-uv run python -m v2v_agent   # text-mode agent REPL (voice: see docs/)
-make test                    # lint + typecheck + tests
+make api                     # seeds data/bank.db, serves the admin API on :8000
+make web                     # admin UI on :5240 (second terminal)
+make check                   # lint + typecheck + tests
 ```
+
+Then open <http://localhost:5240>. If port 8000 is taken, run the API elsewhere
+and point the dev proxy at it: `V2V_API_PORT=8011 make web`.
+
+The admin console is the review surface for every Phase 0 deliverable — the
+mock core-banking database, the synthetic transcripts, the knowledge base, the
+permissible-action matrix, the eval scenarios, and the audit log.
 
 ## Project structure
 
@@ -102,4 +110,6 @@ tests/          # deterministic unit + guardrail regression tests
 
 ## Status
 
-🚧 Phase 0 — project scaffold and plan. See `ai_plans/` and `AGENTS.md` for the build plan.
+🚧 Phase 0 complete — mock core-banking store, committed corpora, admin API and
+admin console. The scenario runner is a deliberate stub until the agent loop
+lands in Phase 1. See `AGENTS.md` for the build plan.

@@ -33,3 +33,18 @@ jobs:
       # LLM-judged scenario evals run on a schedule, not per-merge (cost).
       - name: Tests
         run: uv run pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm install
+      # `build` runs `tsc --noEmit` first, so this is the typecheck gate too.
+      - name: Typecheck and build
+        run: npm run build

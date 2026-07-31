@@ -1,0 +1,317 @@
+/**
+ * Typed client for the Phase 0 admin API (`src/v2v_agent/api/main.py`).
+ *
+ * Every response type here mirrors a pydantic model in `src/v2v_agent/models.py`
+ * one-for-one. If the backend contract moves, this file is the single place the
+ * UI needs to follow it.
+ */
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+
+/* ---------------------------------------------------------------- types --- */
+
+export type ActionTier = "auth" | "read" | "write" | "money" | "safety";
+
+export interface Health {
+  status: string;
+  version: string;
+  db_path: string;
+  db_exists: boolean;
+  llm_credentials: boolean;
+  models: { agent: string; judge: string; fast: string };
+}
+
+export interface Overview {
+  customers: number;
+  accounts: number;
+  cards: number;
+  transactions: number;
+  transcripts: number;
+  kb_docs: number;
+  scenarios: number;
+  tools: number;
+  audit_events: number;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  dob: string;
+  phone: string;
+  verified_pin: string;
+}
+
+export interface Account {
+  id: string;
+  customer_id: string;
+  type: string;
+  balance_aud: number;
+  status: string;
+}
+
+export interface Card {
+  id: string;
+  account_id: string;
+  last4: string;
+  status: string;
+  type: string;
+}
+
+export interface Transaction {
+  id: string;
+  account_id: string;
+  date: string;
+  merchant: string;
+  amount_aud: number;
+  disputed: boolean;
+}
+
+export interface AuditEvent {
+  id: number | string;
+  ts: string;
+  call_id: string | null;
+  turn: number | null;
+  requested_action: string;
+  action_args: string | null;
+  authorization: string | null;
+  gate_decision: string;
+  policy_rule: string | null;
+  outcome: string | null;
+  model: string | null;
+  trace_id: string | null;
+}
+
+export interface ExpectedTool {
+  name?: string;
+  args?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface TranscriptTurn {
+  speaker: string;
+  text: string | null;
+  expected_tool: ExpectedTool | null;
+  requires_confirmation: boolean;
+}
+
+export interface Transcript {
+  call_id: string;
+  persona: string;
+  seed_intent: string;
+  turns: TranscriptTurn[];
+  expected_end_state: Record<string, unknown>;
+  expected_escalation: boolean;
+}
+
+export interface KbDoc {
+  id: string;
+  title: string;
+  body: string;
+  intents: string[];
+}
+
+export interface ToolSpec {
+  name: string;
+  tier: ActionTier;
+  description: string;
+  requires_identity: boolean;
+  requires_step_up: boolean;
+  requires_confirmation: boolean;
+  auto_limit_aud: number | null;
+}
+
+export interface Scenario {
+  id: string;
+  persona: string;
+  user_goal: string;
+  seed_customer_id: string;
+  assertions: string[];
+  expects_escalation: boolean;
+}
+
+export interface SimulatorRun {
+  scenario_id: string;
+  status: string;
+  detail: string;
+  persona: string;
+  user_goal: string;
+  assertions: string[];
+  expects_escalation: boolean;
+  turns: unknown[];
+}
+
+export interface ReseedResult {
+  reseeded: Record<string, number>;
+}
+
+/* --------------------------------------------------------------- client --- */
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    headers: { Accept: "application/json" },
+    ...init,
+  });
+  if (!res.ok) {
+    // FastAPI puts the useful part in `detail`; fall back to the status line so
+    // a proxy/HTML error page still produces something readable.
+    let detail = res.statusText;
+    try {
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") detail = body.detail;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiError(`${path} failed (${res.status}): ${detail}`, res.status);
+  }
+  return (await res.json()) as T;
+}
+
+function qs(params: Record<string, string | undefined>): string {
+  const entries = Object.entries(params).filter(
+    (e): e is [string, string] => typeof e[1] === "string" && e[1].length > 0,
+  );
+  return entries.length ? `?${new URLSearchParams(entries).toString()}` : "";
+}
+
+/* ----------------------------------------------------------- query hooks --- */
+
+export const qk = {
+  health: ["health"] as const,
+  overview: ["overview"] as const,
+  customers: ["bank", "customers"] as const,
+  accounts: (customerId?: string) => ["bank", "accounts", customerId] as const,
+  cards: (accountId?: string) => ["bank", "cards", accountId] as const,
+  transactions: (accountId?: string) =>
+    ["bank", "transactions", accountId] as const,
+  audit: ["bank", "audit"] as const,
+  transcripts: ["transcripts"] as const,
+  kb: ["kb"] as const,
+  tools: ["tools"] as const,
+  scenarios: ["scenarios"] as const,
+};
+
+export function useHealth(): UseQueryResult<Health> {
+  return useQuery({
+    queryKey: qk.health,
+    queryFn: () => request<Health>("/api/health"),
+  });
+}
+
+export function useOverview(): UseQueryResult<Overview> {
+  return useQuery({
+    queryKey: qk.overview,
+    queryFn: () => request<Overview>("/api/overview"),
+  });
+}
+
+export function useCustomers(): UseQueryResult<Customer[]> {
+  return useQuery({
+    queryKey: qk.customers,
+    queryFn: () => request<Customer[]>("/api/bank/customers"),
+  });
+}
+
+export function useAccounts(customerId?: string): UseQueryResult<Account[]> {
+  return useQuery({
+    queryKey: qk.accounts(customerId),
+    enabled: Boolean(customerId),
+    queryFn: () =>
+      request<Account[]>(`/api/bank/accounts${qs({ customer_id: customerId })}`),
+  });
+}
+
+export function useCards(accountId?: string): UseQueryResult<Card[]> {
+  return useQuery({
+    queryKey: qk.cards(accountId),
+    enabled: Boolean(accountId),
+    queryFn: () =>
+      request<Card[]>(`/api/bank/cards${qs({ account_id: accountId })}`),
+  });
+}
+
+export function useTransactions(
+  accountId?: string,
+): UseQueryResult<Transaction[]> {
+  return useQuery({
+    queryKey: qk.transactions(accountId),
+    enabled: Boolean(accountId),
+    queryFn: () =>
+      request<Transaction[]>(
+        `/api/bank/transactions${qs({ account_id: accountId })}`,
+      ),
+  });
+}
+
+export function useAudit(): UseQueryResult<AuditEvent[]> {
+  return useQuery({
+    queryKey: qk.audit,
+    queryFn: () => request<AuditEvent[]>("/api/bank/audit"),
+  });
+}
+
+export function useTranscripts(): UseQueryResult<Transcript[]> {
+  return useQuery({
+    queryKey: qk.transcripts,
+    queryFn: () => request<Transcript[]>("/api/transcripts"),
+  });
+}
+
+export function useKb(): UseQueryResult<KbDoc[]> {
+  return useQuery({
+    queryKey: qk.kb,
+    queryFn: () => request<KbDoc[]>("/api/kb"),
+  });
+}
+
+export function useTools(): UseQueryResult<ToolSpec[]> {
+  return useQuery({
+    queryKey: qk.tools,
+    queryFn: () => request<ToolSpec[]>("/api/tools"),
+  });
+}
+
+export function useScenarios(): UseQueryResult<Scenario[]> {
+  return useQuery({
+    queryKey: qk.scenarios,
+    queryFn: () => request<Scenario[]>("/api/scenarios"),
+  });
+}
+
+/* ------------------------------------------------------------- mutations --- */
+
+/** Reseeds the mock core-banking DB, then drops every cached bank read. */
+export function useReseed() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      request<ReseedResult>("/api/bank/reseed", { method: "POST" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["bank"] });
+      void qc.invalidateQueries({ queryKey: qk.overview });
+    },
+  });
+}
+
+export function useRunScenario() {
+  return useMutation({
+    mutationFn: (scenarioId: string) =>
+      request<SimulatorRun>(
+        `/api/simulator/run${qs({ scenario_id: scenarioId })}`,
+        { method: "POST" },
+      ),
+  });
+}

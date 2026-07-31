@@ -13,6 +13,8 @@ venv/
 data/raw/*
 data/processed/*
 data/audio/*
+# The mock bank DB is rebuilt from data/samples/bank_seed.json by `make seed`.
+data/*.db
 !data/**/.gitkeep
 !data/samples/
 !data/samples/**

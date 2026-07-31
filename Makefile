@@ -12,12 +12,12 @@ seed:
 api: seed
 	uv run uvicorn v2v_agent.api.main:app --reload --port 8000
 
-# Admin UI on :5173, proxying /api to :8000.
+# Admin UI on :5240, proxying /api to :8000 (override with V2V_API_PORT).
 web:
 	cd frontend && npm run dev
 
 up:
-	@echo "Run 'make api' and 'make web' in two terminals, then open http://localhost:5173"
+	@echo "Run 'make api' and 'make web' in two terminals, then open http://localhost:5240"
 
 lint:
 	uv run ruff format . && uv run ruff check . --fix
