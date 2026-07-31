@@ -179,9 +179,34 @@ flowchart LR
     </div></div>
   </section>
 
+  <!-- ============ REVIEW APP ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">5 · Review app — every deliverable inspectable in the browser</h2>
+    <p class="opacity-80 max-w-3xl">Per your feedback: a <strong>FastAPI + React/TypeScript app</strong> stood up in Phase 0
+    (reusing the component-library conventions from data-qa-agent), with an <strong>admin section</strong> that grows a review
+    surface for every phase's deliverable — audio playback, TTS, database, evals, everything.</p>
+    <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+      <table class="table table-zebra table-sm">
+        <thead><tr><th>Admin surface</th><th>What you can do</th><th>Lands with</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Datasets & transcripts</strong></td><td>Browse ingested datasets, read synthesized transcripts turn-by-turn, see intent/action labels</td><td><span class="badge badge-sm">Phase 0</span></td></tr>
+          <tr><td><strong>Bank DB browser</strong></td><td>Inspect the mock core-banking DB — customers, accounts, cards, transactions; watch state change after agent actions</td><td><span class="badge badge-sm">Phase 0</span></td></tr>
+          <tr><td><strong>Agent console</strong></td><td>Chat with the agent in the browser; see every tool request, gate decision (allow/confirm/deny/escalate), and audit event live</td><td><span class="badge badge-sm">Phase 1</span></td></tr>
+          <tr><td><strong>KB / RAG inspector</strong></td><td>Search the knowledge base, see retrieved chunks behind each answer</td><td><span class="badge badge-sm">Phase 2</span></td></tr>
+          <tr><td><strong>Eval dashboard</strong></td><td>Scenario runs, pass^k scores, judge verdicts with rubric breakdowns, red-team results</td><td><span class="badge badge-sm">Phase 4</span></td></tr>
+          <tr><td><strong>Audio studio</strong></td><td>Play synthesized call audio, run TTS on any transcript on demand, listen to STT round-trips with word-confidence overlay</td><td><span class="badge badge-sm">Phase 5</span></td></tr>
+          <tr><td><strong>Monitoring</strong></td><td>Call traces, containment/escalation metrics, links into Langfuse</td><td><span class="badge badge-sm">Phase 6</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div role="alert" class="alert alert-soft alert-info text-sm">
+      <span><strong>Shape:</strong> FastAPI backend serving the agent + data APIs; React/TS (Vite) frontend with an <code>/admin</code> section; audio via native <code>&lt;audio&gt;</code> + a TTS endpoint. This also strengthens the portfolio story — the whole system is demoable in one browser tab, like data-qa-agent's <code>make up</code>.</span>
+    </div>
+  </section>
+
   <!-- ============ EVALS ============ -->
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold">5 · Evaluation — offline & online, LLM-as-judge</h2>
+    <h2 class="text-2xl font-bold">6 · Evaluation — offline & online, LLM-as-judge</h2>
     <div class="grid md:grid-cols-2 gap-4">
       <div class="card card-border bg-base-100"><div class="card-body">
         <h3 class="card-title text-base">Offline (pre-release, gates CI)</h3>
@@ -206,15 +231,15 @@ flowchart LR
 
   <!-- ============ PHASES ============ -->
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold">6 · Build phases</h2>
+    <h2 class="text-2xl font-bold">7 · Build phases</h2>
     <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon">
-      <li><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 0 — Data foundation</strong> <span class="badge badge-xs badge-success">scaffold done</span><br/><span class="text-sm opacity-80">Download datasets · synthesize KB + transcripts · mock bank DB schema + seed data</span></div><hr/></li>
-      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 1 — Text agent core</strong><br/><span class="text-sm opacity-80">Claude tool loop · bank tools · guardrail gate v1 (auth, matrix, confirmation) · escalation · text REPL demo</span></div><hr/></li>
-      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 2 — RAG</strong><br/><span class="text-sm opacity-80">KB ingestion · retrieval · <code>search_kb</code> tool · grounding checks</span></div><hr/></li>
+      <li><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 0 — Data foundation</strong> <span class="badge badge-xs badge-success">scaffold done</span><br/><span class="text-sm opacity-80">Download datasets · synthesize KB + transcripts · mock bank DB schema + seed · <strong>stand up FastAPI + React/TS app</strong> with admin: dataset/transcript browser + DB browser</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 1 — Text agent core</strong><br/><span class="text-sm opacity-80">Agent core (tool loop — see decision A: Pydantic AI vs SDK) · bank tools · guardrail gate v1 (auth, matrix, confirmation) · escalation · agent console in the admin app</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 2 — RAG</strong><br/><span class="text-sm opacity-80">KB ingestion · retrieval · <code>search_kb</code> tool · grounding checks · RAG inspector in admin</span></div><hr/></li>
       <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 3 — Classical ML</strong><br/><span class="text-sm opacity-80">Intent classifier + OOS detector (BANKING77/CLINC150) · confidence wired into the gate</span></div><hr/></li>
-      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 4 — Offline evals</strong><br/><span class="text-sm opacity-80">User simulator · scenario packs · final-state graders · pass^k · judge rubrics · promptfoo red team · CI gates</span></div><hr/></li>
-      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 5 — Voice</strong><br/><span class="text-sm opacity-80">Transcript→audio batch job (Kokoro, 2 voices) · real-time loop (Pipecat + faster-whisper + Kokoro) · STT confidence → gate</span></div><hr/></li>
-      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 6 — Online + ops</strong><br/><span class="text-sm opacity-80">OTel → Langfuse · nightly judge sampling · dashboards · docker-compose · AWS deployment doc · demo recording</span></div></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 4 — Offline evals</strong><br/><span class="text-sm opacity-80">User simulator · scenario packs · final-state graders · pass^k · judge rubrics · promptfoo red team · CI gates · eval dashboard in admin</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 5 — Voice</strong><br/><span class="text-sm opacity-80">Transcript→audio batch job (Kokoro, 2 voices) · real-time loop (Pipecat + faster-whisper + Kokoro) · STT confidence → gate · audio studio in admin (play calls, on-demand TTS)</span></div><hr/></li>
+      <li><hr/><div class="timeline-middle">⬢</div><div class="timeline-end timeline-box bg-base-100"><strong>Phase 6 — Online + ops</strong><br/><span class="text-sm opacity-80">OTel → Langfuse · nightly judge sampling · monitoring page in admin · docker-compose · AWS deployment doc · demo recording</span></div></li>
     </ul>
     <div role="alert" class="alert alert-soft alert-info text-sm">
       <span><strong>Sequencing rationale:</strong> text-first (phases 1–4) proves the safety story before audio complicates debugging; voice (5) then swaps the I/O layer without touching the guarded core. Each phase ends with something demoable.</span>
@@ -223,19 +248,22 @@ flowchart LR
 
   <!-- ============ DECISIONS ============ -->
   <section class="space-y-6">
-    <h2 class="text-2xl font-bold">7 · Decisions for you</h2>
+    <h2 class="text-2xl font-bold">8 · Decisions for you</h2>
     <p class="opacity-80">Defaults are pre-selected with my recommendation. Adjust and queue answers — or annotate anything above.</p>
 
     <form data-lavish-question="orchestration" class="card card-border bg-base-100" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('orch'); if (v) window.lavish.queuePrompt('Orchestration decision: ' + v, { tag: 'choice', text: 'Orchestration: ' + v, element: event.currentTarget, data: { question: 'orchestration', answer: v } });">
       <div class="card-body">
         <h3 class="card-title text-base">A · Agent orchestration framework</h3>
-        <p class="text-sm opacity-70">The role spec names LangChain/LangGraph as tools they use; the strongest engineering signal is a clean SDK-level implementation.</p>
-        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="Anthropic SDK tool loop (recommended)" checked>
-          <span class="text-sm"><strong>Anthropic Python SDK tool loop</strong> <span class="badge badge-xs badge-primary">recommended</span> — direct, transparent, no framework magic; guardrail gate wraps the loop cleanly; matches CBA's Anthropic partnership. Cost: you write the loop (small).</span></label>
+        <p class="text-sm opacity-80"><strong>What "tool loop" means:</strong> the agentic cycle — the LLM replies with a structured
+        tool request (<code>block_card(card_id=…)</code>) instead of text; our code runs it (through the guardrail gate) and feeds the
+        result back; repeat until the model answers in words. Every framework below is a wrapper around this same loop —
+        the choice is how much of it we write ourselves.</p>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="Pydantic AI (model-agnostic: Claude default, DeepSeek for cheap dev runs) — like data-qa-agent" checked>
+          <span class="text-sm"><strong>Pydantic AI</strong> <span class="badge badge-xs badge-primary">recommended</span> — same stack as your data-qa-agent: typed tools/outputs, built-in loop, and <strong>model-agnostic</strong> — Claude as the quality default, DeepSeek swappable in for cheap dev/user-simulator runs (one config line). Note: DeepSeek's tool-calling is weaker, so keep it for the simulator/dev, not the graded agent runs.</span></label>
+        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="Anthropic SDK tool loop">
+          <span class="text-sm"><strong>Anthropic Python SDK loop</strong> — most transparent (you own the loop), matches CBA's Anthropic partnership; single-provider, more code to write.</span></label>
         <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="LangGraph">
-          <span class="text-sm"><strong>LangGraph</strong> — name-matches the job spec; graph state machine suits the verify→act→confirm flow. Cost: heavy dependency, abstraction hides the engineering you're trying to demonstrate.</span></label>
-        <label class="flex gap-3 items-start cursor-pointer"><input type="radio" name="orch" class="radio radio-sm mt-1" value="Anthropic SDK core + small LangGraph comparison doc">
-          <span class="text-sm"><strong>Hybrid</strong> — SDK core, plus a short docs page mapping the design onto LangGraph concepts to tick the keyword box.</span></label>
+          <span class="text-sm"><strong>LangGraph</strong> — name-matches the job spec; graph state machine suits verify→act→confirm. Cost: heavy dependency, hides the engineering you're demonstrating.</span></label>
         <button type="submit" class="btn btn-sm btn-primary self-start mt-2">Queue answer</button>
       </div>
     </form>
@@ -281,7 +309,7 @@ flowchart LR
 
   <!-- ============ RISKS ============ -->
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold">8 · Risks & open questions</h2>
+    <h2 class="text-2xl font-bold">9 · Risks & open questions</h2>
     <div class="grid md:grid-cols-2 gap-4">
       <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>API cost of judged evals.</strong> User-simulator + judge runs burn tokens. Mitigation: deterministic gates per-merge, judged suites scheduled + capped; cheap model for per-turn judges. (You hit a spend limit during research today — worth budgeting.)</div></div>
       <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>Voice latency locally.</strong> Opus-tier models are slow for a live loop. Mitigation: model configurable per surface — faster model for the realtime demo, larger for evals/judging.</div></div>
