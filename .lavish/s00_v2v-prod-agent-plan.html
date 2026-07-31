@@ -41,8 +41,8 @@
 
   <!-- ============ ROLE CRITERIA MAP ============ -->
   <section class="space-y-4">
-    <h2 class="text-2xl font-bold">1 · What this project must prove (role-spec mapping)</h2>
-    <p class="opacity-80">Every component maps to a criterion from the CBA Senior Data Scientist spec (<code>ai-engineer-fit/ai-role/20260723/cba-ds.md</code>):</p>
+    <h2 class="text-2xl font-bold">1 · What this project must prove (capability mapping)</h2>
+    <p class="opacity-80">Every component maps to a capability expected of a senior GenAI / agentic-systems data scientist in a regulated industry:</p>
     <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
       <table class="table table-zebra table-sm">
         <thead><tr><th>Role criterion</th><th>Demonstrated by</th><th>Phase</th></tr></thead>
@@ -510,8 +510,16 @@ logfire.instrument_pydantic_ai()   # dev: rich local traces
         <div class="flex items-center gap-2"><span class="badge badge-success badge-sm">Decided</span><h3 class="card-title text-sm">C · Monitoring</h3></div>
         <p class="text-sm opacity-90"><strong>Both</strong> — Logfire for dev (first-class Pydantic AI instrumentation), Langfuse self-hosted in the compose stack for judged production traces. One OTel instrumentation, two exporters. Detail in section 9.</p>
       </div></div>
+      <div class="card card-border bg-base-100 border-success/40"><div class="card-body py-4">
+        <div class="flex items-center gap-2"><span class="badge badge-success badge-sm">Decided</span><h3 class="card-title text-sm">B · Voice scope</h3></div>
+        <p class="text-sm opacity-90"><strong>Both</strong> — batch transcript→audio pipeline first (free, CI-testable), then the Pipecat streaming realtime loop per section 7.</p>
+      </div></div>
+      <div class="card card-border bg-base-100 border-success/40"><div class="card-body py-4">
+        <div class="flex items-center gap-2"><span class="badge badge-success badge-sm">Decided</span><h3 class="card-title text-sm">D · Scope &amp; positioning</h3></div>
+        <p class="text-sm opacity-90"><strong>Full scope, generic framing.</strong> No phases trimmed. The project is positioned as a <em>regulated-industry production agent</em> — no employer named anywhere in the repo; the bank is fictional throughout.</p>
+      </div></div>
     </div>
-    <p class="opacity-80">Still open: <strong>B</strong> (voice scope — now that section 7 shows how streaming works) and <strong>D</strong> (scope trims). Adjust and queue answers, or annotate anything above.</p>
+    <p class="opacity-80">All four decided. Building Phase 0 now.</p>
 
     <form data-lavish-question="orchestration" class="card card-border bg-base-100" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('orch'); if (v) window.lavish.queuePrompt('Orchestration decision: ' + v, { tag: 'choice', text: 'Orchestration: ' + v, element: event.currentTarget, data: { question: 'orchestration', answer: v } });">
       <div class="card-body">
@@ -576,7 +584,7 @@ logfire.instrument_pydantic_ai()   # dev: rich local traces
       <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>API cost of judged evals.</strong> User-simulator + judge runs burn tokens. Mitigation: deterministic gates per-merge, judged suites scheduled + capped; cheap model for per-turn judges. (You hit a spend limit during research today — worth budgeting.)</div></div>
       <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>Voice latency locally.</strong> Opus-tier models are slow for a live loop. Mitigation: model configurable per surface — faster model for the realtime demo, larger for evals/judging.</div></div>
       <div role="alert" class="alert alert-soft alert-warning items-start"><div class="text-sm"><strong>Scope creep.</strong> Six phases solo is real work. Mitigation: each phase demoable on its own; scope-trim controls above; text-mode agent (Phases 0–2) already tells a strong story.</div></div>
-      <div role="alert" class="alert alert-soft alert-info items-start"><div class="text-sm"><strong>Open:</strong> do you want the demo branded as fictional "Harper Valley Bank" (matches the dataset) — and should the README explicitly name the CBA role criteria, or stay generic "regulated-industry production agent"? Annotate here.</div></div>
+      <div role="alert" class="alert alert-soft alert-success items-start"><div class="text-sm"><strong>Resolved — generic framing.</strong> The repo positions this as a <em>regulated-industry production agent</em> and names no employer; the demo bank stays fictional and the capability mapping is written as generic capability areas.</div></div>
     </div>
   </section>
 

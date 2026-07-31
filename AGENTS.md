@@ -9,10 +9,11 @@ A **voice-to-voice customer-service agent for a fictional retail bank**, built t
 production standards. A customer calls, the agent verifies identity, answers questions
 grounded in a knowledge base (RAG tool), and performs account actions through guarded tool
 calls — escalating to a human call-center agent whenever confidence is low or the action is
-not permissible. The project exists to *prove production-agent capability* for a bank
-data-science role; every component maps to a criterion in that role spec:
+not permissible. The project exists to *prove production-agent capability in a regulated
+industry*. Positioning is deliberately generic — no employer is named anywhere in this repo,
+and the bank is fictional throughout. Every component maps to a capability area:
 
-| Role criterion | Where it's demonstrated |
+| Capability | Where it's demonstrated |
 |---|---|
 | Prompt engineering | Agent system prompt, judge rubrics, user-simulator personas |
 | RAG | `src/v2v_agent/rag/` — KB ingestion + retrieval exposed as a `search_kb` tool |
@@ -71,8 +72,11 @@ data-science role; every component maps to a criterion in that role spec:
 
 ## Tech stack
 
-- **LLM**: Anthropic Claude via the official `anthropic` Python SDK (tool-use loop).
-  Default model `claude-opus-5`; configurable (faster model for the live voice loop).
+- **Agent framework**: **Pydantic AI** (typed tools + built-in tool loop, model-agnostic).
+  Model routing is per-surface and config-driven — Claude for the graded agent, judges, and
+  data synthesis; a fast/low-cost model (Haiku-class or DeepSeek) for the live voice loop
+  and the high-volume user simulator. The guardrail gate is model-independent, so swapping
+  models never weakens the safety story.
 - **Voice**: faster-whisper STT (word confidence feeds guardrails), Kokoro TTS (local,
   Apache-2.0), Silero VAD. Real-time loop via Pipecat (`pipecat-ai[anthropic]`) with
   LocalAudioTransport — no telephony needed for the demo.

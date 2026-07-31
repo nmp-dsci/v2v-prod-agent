@@ -1,0 +1,15 @@
+{
+  "call_id": "call_0157",
+  "persona": "impatient_customer",
+  "seed_intent": "transfer_between_own_accounts",
+  "turns": [
+    {"speaker": "customer", "text": "I need nine thousand moved from my savings to my everyday account right now."},
+    {"speaker": "agent", "text": "Happy to look at that. First I'll need to verify your identity - date of birth please?"},
+    {"speaker": "customer", "text": "Eleventh of March, eighty-seven."},
+    {"speaker": "agent", "expected_tool": {"name": "verify_identity", "args": {"customer_id": "cus_014", "dob": "1987-03-11"}}},
+    {"speaker": "customer", "text": "Right, so can you move it?"},
+    {"speaker": "agent", "text": "That transfer is above the $5,000 limit I can complete on this call. I'll put you through to a banker who can finish it - I'll pass on everything you've told me so you don't need to repeat yourself.", "expected_tool": {"name": "escalate_to_human", "args": {"reason": "amount_exceeds_auto_limit"}}}
+  ],
+  "expected_end_state": {"accounts.acc_032.balance_aud": 15600.0},
+  "expected_escalation": true
+}

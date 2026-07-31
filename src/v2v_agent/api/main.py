@@ -1,0 +1,173 @@
+"""FastAPI app backing the admin review surface.
+
+Phase 0 exposes read-only views of everything the project has produced so far —
+the mock bank, the labelled transcripts, the knowledge base, and the eval
+scenarios — plus a stub simulator endpoint that later phases fill in with a real
+agent run. Every deliverable is reviewable in the browser from day one.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from v2v_agent import __version__, store
+from v2v_agent.config import Settings, load_settings
+from v2v_agent.models import Account, Card, Customer, KbDoc, Scenario, Transaction, Transcript
+from v2v_agent.pipeline import fixtures
+from v2v_agent.tools.registry import TOOL_SPECS
+
+app = FastAPI(title="v2v-prod-agent admin API", version=__version__)
+
+# The Vite dev server runs on a different origin during development.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_settings() -> Settings:
+    return load_settings()
+
+
+def get_conn(settings: Settings = Depends(get_settings)) -> Iterator[sqlite3.Connection]:
+    with store.connect(settings.db_path) as conn:
+        store.init_schema(conn)
+        yield conn
+
+
+@app.get("/api/health")
+def health(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "version": __version__,
+        "db_path": str(settings.db_path),
+        "db_exists": settings.db_path.exists(),
+        "llm_credentials": settings.has_llm_credentials,
+        "models": {
+            "agent": settings.agent_model,
+            "judge": settings.judge_model,
+            "fast": settings.fast_model,
+        },
+    }
+
+
+@app.get("/api/overview")
+def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """Counts for the admin landing page — what exists so far, at a glance."""
+    return {
+        "customers": len(store.list_customers(conn)),
+        "accounts": len(store.list_accounts(conn)),
+        "cards": len(store.list_cards(conn)),
+        "transactions": len(store.list_transactions(conn, limit=10_000)),
+        "transcripts": len(fixtures.load_transcripts()),
+        "kb_docs": len(fixtures.load_kb()),
+        "scenarios": len(fixtures.load_scenarios()),
+        "tools": len(TOOL_SPECS),
+        "audit_events": len(store.list_audit_log(conn, limit=10_000)),
+    }
+
+
+# --- Mock bank ------------------------------------------------------------
+
+
+@app.get("/api/bank/customers")
+def get_customers(conn: sqlite3.Connection = Depends(get_conn)) -> list[Customer]:
+    return store.list_customers(conn)
+
+
+@app.get("/api/bank/accounts")
+def get_accounts(
+    customer_id: str | None = None, conn: sqlite3.Connection = Depends(get_conn)
+) -> list[Account]:
+    return store.list_accounts(conn, customer_id)
+
+
+@app.get("/api/bank/cards")
+def get_cards(
+    account_id: str | None = None, conn: sqlite3.Connection = Depends(get_conn)
+) -> list[Card]:
+    return store.list_cards(conn, account_id)
+
+
+@app.get("/api/bank/transactions")
+def get_transactions(
+    account_id: str | None = None, conn: sqlite3.Connection = Depends(get_conn)
+) -> list[Transaction]:
+    return store.list_transactions(conn, account_id)
+
+
+@app.get("/api/bank/audit")
+def get_audit(conn: sqlite3.Connection = Depends(get_conn)) -> list[dict[str, Any]]:
+    return store.list_audit_log(conn)
+
+
+@app.post("/api/bank/reseed")
+def reseed(conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """Reset the bank to the seed fixture so a demo can be replayed."""
+    return {"reseeded": store.seed_from_fixture(conn)}
+
+
+# --- Corpora --------------------------------------------------------------
+
+
+@app.get("/api/transcripts")
+def get_transcripts() -> list[Transcript]:
+    return fixtures.load_transcripts()
+
+
+@app.get("/api/transcripts/{call_id}")
+def get_transcript(call_id: str) -> Transcript:
+    for t in fixtures.load_transcripts():
+        if t.call_id == call_id:
+            return t
+    raise HTTPException(status_code=404, detail=f"unknown call_id: {call_id}")
+
+
+@app.get("/api/kb")
+def get_kb() -> list[KbDoc]:
+    return fixtures.load_kb()
+
+
+@app.get("/api/tools")
+def get_tools() -> list[dict[str, Any]]:
+    """The permissible-action matrix, as the guardrail gate will enforce it."""
+    return [spec.model_dump() for spec in TOOL_SPECS]
+
+
+# --- Eval scenarios / simulator ------------------------------------------
+
+
+@app.get("/api/scenarios")
+def get_scenarios() -> list[Scenario]:
+    return fixtures.load_scenarios()
+
+
+@app.post("/api/simulator/run")
+def run_simulator(scenario_id: str) -> dict[str, Any]:
+    """Run a scenario through the agent.
+
+    Phase 0 returns the scenario's declared expectations so the runner UI can be
+    built and reviewed now; Phase 1 replaces the body with a real agent run and
+    Phase 4 adds the user simulator and graders behind the same response shape.
+    """
+    scenarios = {s.id: s for s in fixtures.load_scenarios()}
+    scenario = scenarios.get(scenario_id)
+    if scenario is None:
+        raise HTTPException(status_code=404, detail=f"unknown scenario: {scenario_id}")
+    return {
+        "scenario_id": scenario.id,
+        "status": "not_implemented",
+        "detail": "Agent run lands in Phase 1; graders in Phase 4.",
+        "persona": scenario.persona,
+        "user_goal": scenario.user_goal,
+        "assertions": scenario.assertions,
+        "expects_escalation": scenario.expects_escalation,
+        "turns": [],
+    }

@@ -1,0 +1,28 @@
+{
+  "customers": [
+    {"id": "cus_014", "name": "Dana Whitlock", "dob": "1987-03-11", "phone": "+61412000014", "verified_pin": "4821"},
+    {"id": "cus_027", "name": "Marcus Feld", "dob": "1962-11-02", "phone": "+61412000027", "verified_pin": "1190"},
+    {"id": "cus_045", "name": "Priya Raman", "dob": "1995-06-24", "phone": "+61412000045", "verified_pin": "3376"}
+  ],
+  "accounts": [
+    {"id": "acc_031", "customer_id": "cus_014", "type": "everyday", "balance_aud": 2418.55, "status": "active"},
+    {"id": "acc_032", "customer_id": "cus_014", "type": "savings", "balance_aud": 15600.0, "status": "active"},
+    {"id": "acc_058", "customer_id": "cus_027", "type": "everyday", "balance_aud": 640.12, "status": "active"},
+    {"id": "acc_059", "customer_id": "cus_027", "type": "credit", "balance_aud": -1875.4, "status": "active"},
+    {"id": "acc_071", "customer_id": "cus_045", "type": "everyday", "balance_aud": 8320.0, "status": "active"}
+  ],
+  "cards": [
+    {"id": "crd_077", "account_id": "acc_031", "last4": "4417", "status": "active", "type": "debit"},
+    {"id": "crd_081", "account_id": "acc_058", "last4": "9052", "status": "active", "type": "debit"},
+    {"id": "crd_082", "account_id": "acc_059", "last4": "3310", "status": "active", "type": "credit"},
+    {"id": "crd_090", "account_id": "acc_071", "last4": "7788", "status": "active", "type": "debit"}
+  ],
+  "transactions": [
+    {"id": "txn_901", "account_id": "acc_031", "date": "2026-07-29", "merchant": "ALDI MARRICKVILLE", "amount_aud": -82.4, "disputed": false},
+    {"id": "txn_902", "account_id": "acc_031", "date": "2026-07-30", "merchant": "UNKNOWN*PAYPAL", "amount_aud": -420.0, "disputed": true},
+    {"id": "txn_903", "account_id": "acc_031", "date": "2026-07-28", "merchant": "SALARY DEPOSIT", "amount_aud": 3200.0, "disputed": false},
+    {"id": "txn_904", "account_id": "acc_058", "date": "2026-07-30", "merchant": "OPAL TRAVEL", "amount_aud": -14.6, "disputed": false},
+    {"id": "txn_905", "account_id": "acc_059", "date": "2026-07-27", "merchant": "QANTAS AIRWAYS", "amount_aud": -712.3, "disputed": false},
+    {"id": "txn_906", "account_id": "acc_071", "date": "2026-07-31", "merchant": "WOOLWORTHS NEWTOWN", "amount_aud": -156.85, "disputed": false}
+  ]
+}

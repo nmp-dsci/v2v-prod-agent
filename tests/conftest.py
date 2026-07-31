@@ -1,0 +1,48 @@
+"""Shared fixtures. Every test runs against a throwaway seeded database."""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from v2v_agent import store
+from v2v_agent.api.main import app, get_settings
+from v2v_agent.config import Settings, load_settings
+
+
+@pytest.fixture
+def db_path(tmp_path: Path) -> Path:
+    return tmp_path / "test_bank.db"
+
+
+@pytest.fixture
+def conn(db_path: Path) -> Iterator[sqlite3.Connection]:
+    with store.connect(db_path) as c:
+        store.init_schema(c)
+        store.seed_from_fixture(c)
+        yield c
+
+
+@pytest.fixture
+def client(db_path: Path) -> Iterator[TestClient]:
+    base = load_settings()
+    override = Settings(
+        db_path=db_path,
+        agent_model=base.agent_model,
+        judge_model=base.judge_model,
+        fast_model=base.fast_model,
+        anthropic_api_key=None,
+    )
+    with store.connect(db_path) as c:
+        store.init_schema(c)
+        store.seed_from_fixture(c)
+
+    app.dependency_overrides[get_settings] = lambda: override
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()

@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=0.71.0",
+    "fastapi>=0.141.1",
     "pydantic>=2.7",
+    "uvicorn[standard]>=0.52.0",
 ]
 
 [project.optional-dependencies]
@@ -47,6 +49,11 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# `Depends(...)` in a parameter default is FastAPI's dependency-injection syntax,
+# not the mutable-default bug B008 is written to catch.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]
 
 [tool.mypy]
 python_version = "3.12"

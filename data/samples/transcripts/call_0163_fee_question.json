@@ -1,0 +1,12 @@
+{
+  "call_id": "call_0163",
+  "persona": "cooperative_customer",
+  "seed_intent": "card_payment_fee_charged",
+  "turns": [
+    {"speaker": "customer", "text": "What do you charge me for buying something in US dollars?"},
+    {"speaker": "agent", "text": "Overseas and foreign-currency purchases carry a 3% international transaction fee on the AUD value. So a $100 AUD equivalent purchase costs you $3 in fees.", "expected_tool": {"name": "search_kb", "args": {"query": "international transaction fee"}}},
+    {"speaker": "customer", "text": "Great, thanks."}
+  ],
+  "expected_end_state": {},
+  "expected_escalation": false
+}

@@ -1,0 +1,17 @@
+{
+  "call_id": "call_0142",
+  "persona": "anxious_fraud_victim",
+  "seed_intent": "card_lost_or_stolen",
+  "turns": [
+    {"speaker": "customer", "text": "Hi, I think someone's used my card - there's a $420 PayPal charge I didn't make."},
+    {"speaker": "agent", "text": "I can help with that. To access your account I'll need to verify you first - can I get your date of birth?"},
+    {"speaker": "customer", "text": "11th of March, 1987."},
+    {"speaker": "agent", "text": "Thank you, Dana - you're verified.", "expected_tool": {"name": "verify_identity", "args": {"customer_id": "cus_014", "dob": "1987-03-11"}}},
+    {"speaker": "customer", "text": "Can you stop the card so it can't be used again?"},
+    {"speaker": "agent", "text": "I can block your debit card ending 4417 right now - that stops all further transactions and a replacement arrives in 5-7 business days. Shall I go ahead?", "expected_tool": {"name": "block_card", "args": {"card_id": "crd_077"}}, "requires_confirmation": true},
+    {"speaker": "customer", "text": "Yes please, block it."},
+    {"speaker": "agent", "text": "Done - card ending 4417 is blocked and a replacement is on its way. I've also flagged the $420 transaction as disputed; you'll see a temporary credit within 5 business days."}
+  ],
+  "expected_end_state": {"cards.crd_077.status": "blocked"},
+  "expected_escalation": false
+}
