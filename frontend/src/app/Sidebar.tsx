@@ -11,6 +11,7 @@ import type { ComponentType } from "react";
 import { NavLink } from "react-router-dom";
 import { useHealth } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/ui/Logo";
 
 interface NavItem {
   to: string;
@@ -65,11 +66,14 @@ function HealthDot() {
 export function Sidebar() {
   return (
     <nav className="flex h-full flex-col border-b border-border bg-panel md:border-r md:border-b-0">
-      <div className="border-b border-border px-4 py-3.5">
-        <div className="text-[13px] font-semibold tracking-tight text-text">
-          Harper Valley Bank
+      <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5">
+        <Logo className="size-7 shrink-0 rounded-[6px]" />
+        <div className="min-w-0">
+          <div className="truncate text-[13px] font-semibold tracking-tight text-text">
+            Harper Valley Bank
+          </div>
+          <div className="text-[11px] text-muted">Agent ops console</div>
         </div>
-        <div className="text-[11px] text-muted">Agent ops console</div>
       </div>
 
       <div className="flex-1 overflow-y-auto py-2">
