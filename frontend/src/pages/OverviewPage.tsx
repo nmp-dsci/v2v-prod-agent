@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   BookOpen,
   CircleCheck,
   CircleDashed,
@@ -29,6 +30,7 @@ const STATS: {
   { key: "cards", label: "Cards", icon: CreditCard },
   { key: "transactions", label: "Transactions", icon: Receipt },
   { key: "transcripts", label: "Transcripts", icon: MessagesSquare },
+  { key: "calls_with_audio", label: "Calls with audio", icon: AudioLines },
   { key: "kb_docs", label: "KB docs", icon: BookOpen },
   { key: "scenarios", label: "Scenarios", icon: FlaskConical },
   { key: "tools", label: "Tools", icon: ShieldCheck },

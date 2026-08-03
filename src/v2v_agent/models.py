@@ -97,6 +97,32 @@ class Transcript(BaseModel):
     expected_escalation: bool = False
 
 
+class AudioTurn(BaseModel):
+    """Where one transcript turn sits inside the rendered call recording.
+
+    `index` is the turn's position in `Transcript.turns`, so the admin console can
+    highlight the speaking turn and seek to it. Turns with no spoken text (a
+    tool-only turn) keep their index with `start_s == end_s`.
+    """
+
+    index: int
+    speaker: str
+    start_s: float
+    end_s: float
+
+
+class CallAudio(BaseModel):
+    """Manifest entry for one rendered call — what the player needs to know."""
+
+    call_id: str
+    file: str
+    duration_s: float
+    sample_rate: int
+    # speaker -> TTS voice, so the UI can show who is who and reruns are auditable.
+    voices: dict[str, str]
+    turns: list[AudioTurn]
+
+
 class KbDoc(BaseModel):
     id: str
     title: str

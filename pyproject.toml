@@ -61,6 +61,14 @@ strict = true
 mypy_path = "src"
 explicit_package_bases = true
 
+# The TTS stack ships no type information, and it lives behind the optional
+# `voice` extra — CI type-checks without it installed, so these must be ignored
+# rather than merely unstubbed. Every use of them is confined to
+# `pipeline/audio.py` and function-local.
+[[tool.mypy.overrides]]
+module = ["kokoro.*", "soundfile.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

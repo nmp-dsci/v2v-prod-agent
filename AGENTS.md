@@ -107,7 +107,10 @@ and the bank is fictional throughout. Every component maps to a capability area:
   confidence into the gate.
 - **Phase 4** — Offline evals: user simulator, scenario packs, final-state graders,
   pass^k, LLM-judge rubrics, promptfoo red-team; CI eval gates.
-- **Phase 5** — Voice: transcript→audio batch pipeline (Kokoro two-speaker), then
-  real-time voice loop (Pipecat + faster-whisper + Kokoro), STT confidence → gate.
+- **Phase 5** — Voice: transcript→audio batch pipeline (Kokoro two-speaker) — **done
+  early**, pulled forward because it depends only on the committed transcripts and
+  makes the console's transcript review audible (`src/v2v_agent/pipeline/audio.py`,
+  `make audio`). Still outstanding: the real-time voice loop (Pipecat +
+  faster-whisper + Kokoro) and STT confidence → gate.
 - **Phase 6** — Online: OTel + Langfuse, nightly judge sampling, containment/escalation
   dashboards, Docker compose, deploy docs.

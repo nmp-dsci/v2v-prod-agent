@@ -31,6 +31,7 @@ export interface Overview {
   cards: number;
   transactions: number;
   transcripts: number;
+  calls_with_audio: number;
   kb_docs: number;
   scenarios: number;
   tools: number;
@@ -105,6 +106,23 @@ export interface Transcript {
   turns: TranscriptTurn[];
   expected_end_state: Record<string, unknown>;
   expected_escalation: boolean;
+}
+
+/** Where one transcript turn sits inside the rendered call recording. */
+export interface AudioTurn {
+  index: number;
+  speaker: string;
+  start_s: number;
+  end_s: number;
+}
+
+export interface CallAudio {
+  call_id: string;
+  file: string;
+  duration_s: number;
+  sample_rate: number;
+  voices: Record<string, string>;
+  turns: AudioTurn[];
 }
 
 export interface KbDoc {
@@ -199,6 +217,7 @@ export const qk = {
     ["bank", "transactions", accountId] as const,
   audit: ["bank", "audit"] as const,
   transcripts: ["transcripts"] as const,
+  audio: ["audio"] as const,
   kb: ["kb"] as const,
   tools: ["tools"] as const,
   scenarios: ["scenarios"] as const,
@@ -268,6 +287,28 @@ export function useTranscripts(): UseQueryResult<Transcript[]> {
     queryKey: qk.transcripts,
     queryFn: () => request<Transcript[]>("/api/transcripts"),
   });
+}
+
+/**
+ * The call-audio manifest, keyed by call id.
+ *
+ * Rendering is an offline batch step, so this is empty on a checkout where
+ * `make audio` has never run — the Transcripts page treats that as "text only"
+ * rather than an error.
+ */
+export function useAudioManifest(): UseQueryResult<Record<string, CallAudio>> {
+  return useQuery({
+    queryKey: qk.audio,
+    queryFn: async () => {
+      const calls = await request<CallAudio[]>("/api/audio");
+      return Object.fromEntries(calls.map((c) => [c.call_id, c]));
+    },
+  });
+}
+
+/** The `<audio>` source for a call. Streamed by the API with range support. */
+export function audioUrl(callId: string): string {
+  return `/api/transcripts/${encodeURIComponent(callId)}/audio`;
 }
 
 export function useKb(): UseQueryResult<KbDoc[]> {

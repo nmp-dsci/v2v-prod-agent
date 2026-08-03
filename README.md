@@ -60,7 +60,9 @@ requires confirmation, or forces escalation. The model is never trusted to polic
 
 **Transcript → voice pipeline job:** a batch ETL step turns text transcripts into
 two-speaker call audio (Kokoro TTS, distinct customer/agent voices, stereo-panned) — free,
-reproducible synthetic call recordings for testing the speech layer end-to-end.
+reproducible synthetic call recordings for testing the speech layer end-to-end. It also
+emits a manifest of per-turn offsets, so the admin console plays a call turn by turn with
+the transcript highlighted in step.
 
 ## Evaluation
 
@@ -87,6 +89,10 @@ make check                   # lint + typecheck + tests
 Then open <http://localhost:5240>. If port 8000 is taken, run the API elsewhere
 and point the dev proxy at it: `V2V_API_PORT=8011 make web`.
 
+The call recordings are committed, so playback works on a fresh clone. To
+re-render them after editing a transcript: `make audio` — that one needs the
+voice extra (`uv sync --extra voice`, ~2 GB of torch and model weights).
+
 The admin console is the review surface for every Phase 0 deliverable — the
 mock core-banking database, the synthetic transcripts, the knowledge base, the
 permissible-action matrix, the eval scenarios, and the audit log.
@@ -111,5 +117,7 @@ tests/          # deterministic unit + guardrail regression tests
 ## Status
 
 🚧 Phase 0 complete — mock core-banking store, committed corpora, admin API and
-admin console. The scenario runner is a deliberate stub until the agent loop
-lands in Phase 1. See `AGENTS.md` for the build plan.
+admin console. Phase 5's batch half has been pulled forward: transcripts render
+to two-speaker call audio, playable turn by turn in the console. The scenario
+runner is a deliberate stub until the agent loop lands in Phase 1. See
+`AGENTS.md` for the build plan.

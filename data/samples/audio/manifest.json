@@ -1,0 +1,164 @@
+[
+  {
+    "call_id": "call_0142",
+    "file": "call_0142.mp3",
+    "duration_s": 52.025,
+    "sample_rate": 24000,
+    "voices": {
+      "agent": "bf_emma",
+      "customer": "am_michael"
+    },
+    "turns": [
+      {
+        "index": 0,
+        "speaker": "customer",
+        "start_s": 0.0,
+        "end_s": 7.3
+      },
+      {
+        "index": 1,
+        "speaker": "agent",
+        "start_s": 7.65,
+        "end_s": 14.075
+      },
+      {
+        "index": 2,
+        "speaker": "customer",
+        "start_s": 14.425,
+        "end_s": 17.775
+      },
+      {
+        "index": 3,
+        "speaker": "agent",
+        "start_s": 18.125,
+        "end_s": 20.825
+      },
+      {
+        "index": 4,
+        "speaker": "customer",
+        "start_s": 21.175,
+        "end_s": 24.725
+      },
+      {
+        "index": 5,
+        "speaker": "agent",
+        "start_s": 25.075,
+        "end_s": 36.0
+      },
+      {
+        "index": 6,
+        "speaker": "customer",
+        "start_s": 36.35,
+        "end_s": 38.55
+      },
+      {
+        "index": 7,
+        "speaker": "agent",
+        "start_s": 38.9,
+        "end_s": 51.675
+      }
+    ]
+  },
+  {
+    "call_id": "call_0157",
+    "file": "call_0157.mp3",
+    "duration_s": 31.975,
+    "sample_rate": 24000,
+    "voices": {
+      "agent": "bf_emma",
+      "customer": "af_nicole"
+    },
+    "turns": [
+      {
+        "index": 0,
+        "speaker": "customer",
+        "start_s": 0.0,
+        "end_s": 7.525
+      },
+      {
+        "index": 1,
+        "speaker": "agent",
+        "start_s": 7.875,
+        "end_s": 13.45
+      },
+      {
+        "index": 2,
+        "speaker": "customer",
+        "start_s": 13.8,
+        "end_s": 17.05
+      },
+      {
+        "index": 3,
+        "speaker": "agent",
+        "start_s": 17.4,
+        "end_s": 17.4
+      },
+      {
+        "index": 4,
+        "speaker": "customer",
+        "start_s": 17.4,
+        "end_s": 19.85
+      },
+      {
+        "index": 5,
+        "speaker": "agent",
+        "start_s": 20.2,
+        "end_s": 31.625
+      }
+    ]
+  },
+  {
+    "call_id": "call_0163",
+    "file": "call_0163.mp3",
+    "duration_s": 19.925,
+    "sample_rate": 24000,
+    "voices": {
+      "agent": "bf_emma",
+      "customer": "af_nicole"
+    },
+    "turns": [
+      {
+        "index": 0,
+        "speaker": "customer",
+        "start_s": 0.0,
+        "end_s": 4.925
+      },
+      {
+        "index": 1,
+        "speaker": "agent",
+        "start_s": 5.275,
+        "end_s": 17.375
+      },
+      {
+        "index": 2,
+        "speaker": "customer",
+        "start_s": 17.725,
+        "end_s": 19.575
+      }
+    ]
+  },
+  {
+    "call_id": "call_0171",
+    "file": "call_0171.mp3",
+    "duration_s": 29.375,
+    "sample_rate": 24000,
+    "voices": {
+      "agent": "bf_emma",
+      "customer": "bm_george"
+    },
+    "turns": [
+      {
+        "index": 0,
+        "speaker": "customer",
+        "start_s": 0.0,
+        "end_s": 16.75
+      },
+      {
+        "index": 1,
+        "speaker": "agent",
+        "start_s": 17.1,
+        "end_s": 29.025
+      }
+    ]
+  }
+]

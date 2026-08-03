@@ -10,15 +10,26 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from v2v_agent import __version__, store
 from v2v_agent.config import Settings, load_settings
-from v2v_agent.models import Account, Card, Customer, KbDoc, Scenario, Transaction, Transcript
-from v2v_agent.pipeline import fixtures
+from v2v_agent.models import (
+    Account,
+    CallAudio,
+    Card,
+    Customer,
+    KbDoc,
+    Scenario,
+    Transaction,
+    Transcript,
+)
+from v2v_agent.pipeline import audio, fixtures
 from v2v_agent.tools.registry import TOOL_SPECS
 
 app = FastAPI(title="v2v-prod-agent admin API", version=__version__)
@@ -67,6 +78,7 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
         "cards": len(store.list_cards(conn)),
         "transactions": len(store.list_transactions(conn, limit=10_000)),
         "transcripts": len(fixtures.load_transcripts()),
+        "calls_with_audio": len(audio.load_manifest()),
         "kb_docs": len(fixtures.load_kb()),
         "scenarios": len(fixtures.load_scenarios()),
         "tools": len(TOOL_SPECS),
@@ -128,6 +140,39 @@ def get_transcript(call_id: str) -> Transcript:
         if t.call_id == call_id:
             return t
     raise HTTPException(status_code=404, detail=f"unknown call_id: {call_id}")
+
+
+@app.get("/api/audio")
+def get_audio_manifest() -> list[CallAudio]:
+    """Which calls have rendered audio, and where each turn sits inside it.
+
+    Empty until `make audio` has been run — the console degrades to text-only
+    rather than showing a broken player.
+    """
+    return list(audio.load_manifest().values())
+
+
+@app.get("/api/transcripts/{call_id}/audio")
+def get_transcript_audio(call_id: str) -> FileResponse:
+    entry = audio.load_manifest().get(call_id)
+    if entry is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"no rendered audio for {call_id} — run `make audio`",
+        )
+    # Take only the basename: the manifest is generated, but it is still data
+    # deciding a filesystem path, so it does not get to escape the audio dir.
+    path = audio.AUDIO_DIR / Path(entry.file).name
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"missing audio file: {entry.file}")
+    # FileResponse serves Range requests, which is what lets the player seek.
+    # `inline` so the browser plays it in place instead of offering a download.
+    return FileResponse(
+        path,
+        media_type="audio/mpeg",
+        filename=path.name,
+        content_disposition_type="inline",
+    )
 
 
 @app.get("/api/kb")
