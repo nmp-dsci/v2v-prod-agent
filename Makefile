@@ -1,4 +1,4 @@
-.PHONY: install seed audio datasets train-intent api web up lint typecheck test check
+.PHONY: install seed audio datasets train-intent evals redteam api web up lint typecheck test check
 
 install:
 	uv sync
@@ -24,6 +24,18 @@ datasets:
 # it just loses the intent-confidence handoff trigger.
 train-intent:
 	uv run --extra ml python -m v2v_agent.ml.train
+
+# Offline scenario evals: LLM user simulator vs the agent, graded on final DB
+# state, pass^k. Costs money and needs ANTHROPIC_API_KEY — runs on a schedule
+# and before a release, not on every merge. `make evals K=5` for reliability.
+K ?= 1
+evals:
+	uv run python -m v2v_agent.evals.cli -k $(K)
+
+# Adversarial probes against the live model, to find phrasings the deterministic
+# detectors miss. The findings feed back into guardrails/signals.py.
+redteam:
+	npx promptfoo@latest eval -c evals/promptfoo/redteam.yaml
 
 # Admin API on :8000 (seeds first so a fresh clone works in one command).
 api: seed
