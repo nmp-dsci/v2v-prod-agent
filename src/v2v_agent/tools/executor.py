@@ -33,6 +33,7 @@ from v2v_agent.guardrails import gate, pii
 from v2v_agent.guardrails.gate import ActionRequest, Decision, GateDecision
 from v2v_agent.guardrails.signals import scan_tool_args
 from v2v_agent.guardrails.state import ConversationState, PendingConfirmation, RiskSignal
+from v2v_agent.rag.search import search_kb
 from v2v_agent.tools import bank
 from v2v_agent.tools.registry import TOOLS_BY_NAME
 
@@ -42,6 +43,7 @@ IMPLEMENTATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "verify_identity": bank.verify_identity,
     "get_balance": bank.get_balance,
     "get_transactions": bank.get_transactions,
+    "search_kb": search_kb,
     "list_accounts": bank.list_accounts,
     "block_card": bank.block_card,
     "dispute_transaction": bank.dispute_transaction,

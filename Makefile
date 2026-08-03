@@ -1,4 +1,4 @@
-.PHONY: install seed audio api web up lint typecheck test check
+.PHONY: install seed audio datasets train-intent api web up lint typecheck test check
 
 install:
 	uv sync
@@ -13,6 +13,17 @@ seed:
 # without installing the (large) voice extra.
 audio:
 	uv run --extra voice python -m v2v_agent.pipeline.audio
+
+# Re-download BANKING77 + CLINC150 and rewrite the committed stratified sample.
+# Only needed when changing the sampling; the sample itself is committed.
+datasets:
+	uv run --extra ml python -m v2v_agent.pipeline.datasets
+
+# Train the intent classifier from the committed sample (~30s). The artefact is
+# gitignored, so a fresh clone runs this once; without it the agent still works,
+# it just loses the intent-confidence handoff trigger.
+train-intent:
+	uv run --extra ml python -m v2v_agent.ml.train
 
 # Admin API on :8000 (seeds first so a fresh clone works in one command).
 api: seed

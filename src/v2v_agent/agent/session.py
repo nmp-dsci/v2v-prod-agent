@@ -24,6 +24,7 @@ from pydantic_ai.models import Model
 from v2v_agent.agent.core import CallDeps, build_agent
 from v2v_agent.config import Settings, load_settings
 from v2v_agent.guardrails.state import ConversationState, RiskSignal
+from v2v_agent.ml import intent
 
 # A caller who has been failed this many turns running gets a human, whatever
 # the model thinks is happening.
@@ -48,6 +49,9 @@ class AgentTurn(BaseModel):
     signals: list[str] = Field(default_factory=list)
     auth_level: str = "none"
     escalated: bool = False
+    # None when no classifier is trained in this checkout.
+    intent: str | None = None
+    intent_confidence: float | None = None
 
 
 class CallSession:
@@ -60,8 +64,12 @@ class CallSession:
         *,
         model: Model | str | None = None,
         settings: Settings | None = None,
+        classifier: intent.IntentClassifier | None = None,
     ) -> None:
         self.settings = settings or load_settings()
+        # Optional by design: an untrained checkout loses the confidence signal,
+        # not the ability to take a call.
+        self._classifier = classifier if classifier is not None else intent.IntentClassifier.load()
         self.conn = conn
         self.state = ConversationState(call_id=call_id)
         self.agent = build_agent(model, self.settings)
@@ -88,16 +96,29 @@ class CallSession:
             self.state.signals.add(RiskSignal.LOW_STT_CONFIDENCE)
 
     def note_intent(self, confidence: float, *, out_of_scope: bool = False) -> None:
-        """Feed the intent classifier's verdict in (Phase 3)."""
+        """Feed an intent verdict in directly (used by evals and the console)."""
         if out_of_scope:
             self.state.signals.add(RiskSignal.OUT_OF_SCOPE)
-        if confidence < 0.5:
+        if confidence < intent.CONFIDENCE_FLOOR:
             self.state.signals.add(RiskSignal.LOW_INTENT_CONFIDENCE)
+
+    def classify(self, text: str) -> intent.Prediction | None:
+        """Run the intent classifier over an utterance and fold the result in.
+
+        Returns None when no model is trained. That is a supported state: the
+        call still works, it just loses one of several handoff triggers.
+        """
+        if self._classifier is None:
+            return None
+        prediction = self._classifier.predict(text)
+        self.note_intent(prediction.confidence, out_of_scope=prediction.out_of_scope)
+        return prediction
 
     async def say(self, text: str) -> AgentTurn:
         """Run one customer utterance through the agent and return the turn record."""
         # 1. Guardrail state moves first — before the model reads a word.
         self.state.observe_customer_turn(text)
+        prediction = self.classify(text)
 
         # 2. The model, with its tools behind the gate.
         result = await self.agent.run(text, deps=self.deps, message_history=self.history)
@@ -114,6 +135,8 @@ class CallSession:
             signals=sorted(s.value for s in self.state.signals),
             auth_level=self.state.auth_level.value,
             escalated=self.state.escalated,
+            intent=prediction.intent if prediction else None,
+            intent_confidence=round(prediction.confidence, 4) if prediction else None,
         )
         self.turns.append(turn)
         return turn

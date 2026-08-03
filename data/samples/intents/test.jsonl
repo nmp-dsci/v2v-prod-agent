@@ -1,0 +1,508 @@
+{"text": "Think someone has took money out with my card. What shall I do?", "intent": "cash_withdrawal_not_recognised"}
+{"text": "what are some good methods of relieving stress", "intent": "out_of_scope"}
+{"text": "who are the nominees for best picture this year", "intent": "out_of_scope"}
+{"text": "find out what supplies i am missing and will need on my upcoming camping trip", "intent": "out_of_scope"}
+{"text": "I transferred some money and it didint arrive", "intent": "transfer_not_received_by_recipient"}
+{"text": "is the polar vortex of 2019 apart of global warming", "intent": "out_of_scope"}
+{"text": "there is a transaction on my account that i didnt make", "intent": "card_payment_not_recognised"}
+{"text": "can you find my car in the parking lot", "intent": "out_of_scope"}
+{"text": "what are the limits in my phone plan", "intent": "out_of_scope"}
+{"text": "I can't get my card to work.", "intent": "card_not_working"}
+{"text": "My card is about to expire. How much does it cost to order a new one and how fast will I get it?", "intent": "card_about_to_expire"}
+{"text": "give me a list of the top 5 issues people have in this country", "intent": "out_of_scope"}
+{"text": "Are there any specific ATMs that this card can be used at?", "intent": "atm_support"}
+{"text": "how can i repair a broken watch", "intent": "out_of_scope"}
+{"text": "It seems someone used my card! There are a few transactions from a small town in the middle of nowhere that I definitely have not made! Please prevent them from using it immediately!", "intent": "compromised_card"}
+{"text": "where can i buy new shingles", "intent": "out_of_scope"}
+{"text": "I made a purchase and it says it's pending. What does that mean?", "intent": "pending_card_payment"}
+{"text": "I had a payment that I made and it's been some amount of time and would like to know when it's suppose to go though.", "intent": "pending_card_payment"}
+{"text": "tell me the best way to freshen the smell in my car", "intent": "out_of_scope"}
+{"text": "i tried to make a transfer to a beneficiary and it didn't go through", "intent": "beneficiary_not_allowed"}
+{"text": "May I receive a different card pin", "intent": "change_pin"}
+{"text": "what year was jane austen born", "intent": "out_of_scope"}
+{"text": "I've been unable to pay contactless with my card for over a week now. Is there a way to fix this issue?", "intent": "contactless_not_working"}
+{"text": "how do i make my android phone more secure", "intent": "out_of_scope"}
+{"text": "how do i write an iep for a high schooler", "intent": "out_of_scope"}
+{"text": "put on an educational program about buddhism", "intent": "out_of_scope"}
+{"text": "When trying to get more than one card is there a extra amount that needs to be paid?", "intent": "getting_spare_card"}
+{"text": "Where can I get a virtual card?", "intent": "getting_virtual_card"}
+{"text": "how much does it cost to get two jackets dry cleaned", "intent": "out_of_scope"}
+{"text": "My ATM transaction was unsuccessful.", "intent": "declined_cash_withdrawal"}
+{"text": "Someone else is using my card, freeze it.", "intent": "compromised_card"}
+{"text": "What can I use a virtual disposable card for?", "intent": "disposable_card_limits"}
+{"text": "My address has changed. How do I report it?", "intent": "edit_personal_details"}
+{"text": "What steps do I take to verify my identity?", "intent": "verify_my_identity"}
+{"text": "create a contact labeled mom", "intent": "out_of_scope"}
+{"text": "what's the newspaper today", "intent": "out_of_scope"}
+{"text": "what's my boss' home address", "intent": "out_of_scope"}
+{"text": "how do i install new cabinets", "intent": "out_of_scope"}
+{"text": "Why does my statement have these extra charges?", "intent": "extra_charge_on_statement"}
+{"text": "My card is about to expire. How do I get a new one?", "intent": "card_about_to_expire"}
+{"text": "My payments from my virtual card keep getting rejected.", "intent": "virtual_card_not_working"}
+{"text": "can you find \"were the millers\" on hulu", "intent": "out_of_scope"}
+{"text": "what's the current demand for wood from rain forests", "intent": "out_of_scope"}
+{"text": "my phone was taken! can you place cancel my account so no one uses it", "intent": "lost_or_stolen_phone"}
+{"text": "I sent my friend some money a few hours ago but she has not received it yet. She really needs it. How long does this take?", "intent": "transfer_not_received_by_recipient"}
+{"text": "add my wife as an authorized user to checking account 20905432", "intent": "out_of_scope"}
+{"text": "I'm going to be away for awhile, can I have it add money automatically in certain intervals?", "intent": "automatic_top_up"}
+{"text": "What age do I have to be?", "intent": "age_limit"}
+{"text": "what did my best friend do in the kitchen while we were gone", "intent": "out_of_scope"}
+{"text": "did a man really die trying to be loved by a horse", "intent": "out_of_scope"}
+{"text": "What kind of ATM's can I use?", "intent": "atm_support"}
+{"text": "What is my card's PIN?", "intent": "get_physical_card"}
+{"text": "What do I need to do to transfer money into my account?", "intent": "transfer_into_account"}
+{"text": "what's the cost of bottled water", "intent": "out_of_scope"}
+{"text": "Is there any limit to the amount I can add to a card at a time?", "intent": "top_up_limits"}
+{"text": "Why am I being charged twice?", "intent": "transaction_charged_twice"}
+{"text": "is espn covering the golden state warriors game", "intent": "out_of_scope"}
+{"text": "how do i get stains out of the carpet", "intent": "out_of_scope"}
+{"text": "I was charged extra for a withdrawal", "intent": "cash_withdrawal_charge"}
+{"text": "what is the nature of the big bang theory", "intent": "out_of_scope"}
+{"text": "read text", "intent": "out_of_scope"}
+{"text": "I want to know where the funds come from.", "intent": "verify_source_of_funds"}
+{"text": "what's a good blouse to wear with pink shoes", "intent": "out_of_scope"}
+{"text": "Has the check I deposited cleared to I can get the cash?", "intent": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "I've been waiting longer than expected for my card.", "intent": "card_arrival"}
+{"text": "what's the best reviewed local roof repair place", "intent": "out_of_scope"}
+{"text": "I tried to use my card to top up but all of the money has disappeared.", "intent": "topping_up_by_card"}
+{"text": "I don't know what to do. Should I transfer funds. My account is out of money.", "intent": "transfer_into_account"}
+{"text": "how much damage did the last earthquake here do", "intent": "out_of_scope"}
+{"text": "when does napa close", "intent": "out_of_scope"}
+{"text": "what kinds of cereal are low sugar", "intent": "out_of_scope"}
+{"text": "Can I top up my account with a cheque?", "intent": "top_up_by_cash_or_cheque"}
+{"text": "Why was I charged multiple times for the same thing?", "intent": "transaction_charged_twice"}
+{"text": "I bought something in a foreign currency but the rate applied is wrong!", "intent": "card_payment_wrong_exchange_rate"}
+{"text": "how do i change the windshield wipers", "intent": "out_of_scope"}
+{"text": "what is the best reviewed laptop available on the market", "intent": "out_of_scope"}
+{"text": "How do I report a stolen card?", "intent": "lost_or_stolen_card"}
+{"text": "Do you know where my card will be accepted?", "intent": "card_acceptance"}
+{"text": "The amount of cash I received was different than what I requested.", "intent": "wrong_amount_of_cash_received"}
+{"text": "is there more than one occult that a person can join", "intent": "out_of_scope"}
+{"text": "If I have this card, which ATMs can I go to?", "intent": "atm_support"}
+{"text": "will the anti-vaxxers die off if no one gives them vaccines", "intent": "out_of_scope"}
+{"text": "Can you tell me how to order a virtual card?", "intent": "getting_virtual_card"}
+{"text": "How do I change my information?", "intent": "edit_personal_details"}
+{"text": "How can I get a real-life card of my own?", "intent": "order_physical_card"}
+{"text": "which actors have played more than 1 comic book character", "intent": "out_of_scope"}
+{"text": "what's the best hand to have in texas hold em", "intent": "out_of_scope"}
+{"text": "The app won't let me top up my account", "intent": "top_up_failed"}
+{"text": "How do I activate a new card?", "intent": "activate_my_card"}
+{"text": "I need the source of my funds verified. How do I do this?", "intent": "verify_source_of_funds"}
+{"text": "what's the best price on a gray xl ll bean men's parka", "intent": "out_of_scope"}
+{"text": "can i summon a demon using just an ouija board", "intent": "out_of_scope"}
+{"text": "I am having difficulties to verify my identity.", "intent": "unable_to_verify_identity"}
+{"text": "What would make a decline message show up during a transfer?", "intent": "declined_transfer"}
+{"text": "how many hits have i done today", "intent": "out_of_scope"}
+{"text": "does centurytel offer any better plans than the one i'm on", "intent": "out_of_scope"}
+{"text": "Are there any restrictions causing my transfer to be declined?", "intent": "declined_transfer"}
+{"text": "What is the current exchange rate for me?", "intent": "exchange_rate"}
+{"text": "Can I directly transfer my salary onto here?", "intent": "receiving_money"}
+{"text": "There is a Direct Debit that I don't recognize.", "intent": "direct_debit_payment_not_recognised"}
+{"text": "how old is jennifer aniston", "intent": "out_of_scope"}
+{"text": "How much can I expect to pay to top up a US card?", "intent": "top_up_by_card_charge"}
+{"text": "What is my foreign exchange rate?", "intent": "exchange_rate"}
+{"text": "why did we elect this woman who made amazon leave and take its jobs with it", "intent": "out_of_scope"}
+{"text": "Can I hold money in multiple currencies?", "intent": "fiat_currency_support"}
+{"text": "what's the main export by the peoples of greenland", "intent": "out_of_scope"}
+{"text": "I tried to make a cash withdrawal and it was declined. Why did this happen?", "intent": "declined_cash_withdrawal"}
+{"text": "Please delete my account right now!", "intent": "terminate_account"}
+{"text": "google the price of skydiving in florida", "intent": "out_of_scope"}
+{"text": "Can you look to make sure the exchange rate is correct", "intent": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "what do you do if you can't stop vomiting", "intent": "out_of_scope"}
+{"text": "Why is my cash withdrawal from the ATM still not yet showing as confirmed in my account?", "intent": "pending_cash_withdrawal"}
+{"text": "How do I activate a card I received?", "intent": "activate_my_card"}
+{"text": "make a list of what materials have been used for spacesuits", "intent": "out_of_scope"}
+{"text": "can you auto-pilot the car", "intent": "out_of_scope"}
+{"text": "what is the best way to kill microbes", "intent": "out_of_scope"}
+{"text": "I do not have my pin", "intent": "get_physical_card"}
+{"text": "Tell me if there are any top-up limits?", "intent": "top_up_limits"}
+{"text": "is there a vaccine for ebola", "intent": "out_of_scope"}
+{"text": "I want to get a disposable virtual card.", "intent": "get_disposable_virtual_card"}
+{"text": "which came first; greek mythology or roman mythology", "intent": "out_of_scope"}
+{"text": "Is there a local ATM that will provide British pounds, I have no money for my homeward journey and do not feel comfortable waiting until  I arrive in Britain. Will a withdrawal involve extra charges?", "intent": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "is anything on my grocery list on sale today", "intent": "out_of_scope"}
+{"text": "i would like for you to start a biography on me", "intent": "out_of_scope"}
+{"text": "who won in the gsw vs suns game last night", "intent": "out_of_scope"}
+{"text": "give me prices on a copy of the mla grammar handbook", "intent": "out_of_scope"}
+{"text": "Is there a verification code for the top-up card?", "intent": "verify_top_up"}
+{"text": "My payment was reverted by the app", "intent": "reverted_card_payment?"}
+{"text": "I need help with a lost card", "intent": "lost_or_stolen_card"}
+{"text": "who teaches english near me", "intent": "out_of_scope"}
+{"text": "How do I know which ATMs will accept this card?", "intent": "atm_support"}
+{"text": "tell me which wifi network you are connected to right now", "intent": "out_of_scope"}
+{"text": "Is using my card free?", "intent": "card_payment_fee_charged"}
+{"text": "can you check on what it would cost me to upgrade my iphone with t-mobile", "intent": "out_of_scope"}
+{"text": "give me a list of the top three landscaping companies nearby", "intent": "out_of_scope"}
+{"text": "Im waiting for my transaction to go through.", "intent": "transfer_not_received_by_recipient"}
+{"text": "I'm just wondering when my card will get here.", "intent": "card_delivery_estimate"}
+{"text": "What different ways are there for someone to send me money?", "intent": "receiving_money"}
+{"text": "go on the ferris wheel", "intent": "out_of_scope"}
+{"text": "I would like to delete my account please.", "intent": "terminate_account"}
+{"text": "If I will be traveling, is there a way to auto top-up my card on certain days?", "intent": "automatic_top_up"}
+{"text": "Why are there fees for card usage?", "intent": "card_payment_fee_charged"}
+{"text": "Can I use Apple Pay to top up?", "intent": "apple_pay_or_google_pay"}
+{"text": "Is it possible to top up with Apple Pay?", "intent": "apple_pay_or_google_pay"}
+{"text": "Something went wrong with my withdrawal. The amount of money isn't right.", "intent": "wrong_amount_of_cash_received"}
+{"text": "I don't want the transaction to go through now", "intent": "cancel_transfer"}
+{"text": "I am trying to exchange crypto and it's not working. Tell me how to fix this.", "intent": "beneficiary_not_allowed"}
+{"text": "I only own one other credit card from the USA. Will it be accepted?", "intent": "supported_cards_and_currencies"}
+{"text": "My top-up isn't working.", "intent": "top_up_failed"}
+{"text": "Cash withdrawal still pending?", "intent": "pending_cash_withdrawal"}
+{"text": "Can I still use my account, even though the identity verification has not passed yet?", "intent": "why_verify_identity"}
+{"text": "The see the rate applied to my transaction was wrong at the atm.", "intent": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "how much has microsoft's stock changed over the last year", "intent": "out_of_scope"}
+{"text": "where is theft-top option?", "intent": "automatic_top_up"}
+{"text": "Can you tell me where I can order a virtual card?", "intent": "getting_virtual_card"}
+{"text": "How many disposable cards can I make in a single day?", "intent": "disposable_card_limits"}
+{"text": "I think my top-up was cancelled.", "intent": "top_up_reverted"}
+{"text": "what are the different types of tvs", "intent": "out_of_scope"}
+{"text": "I would like a refund for something I bought", "intent": "request_refund"}
+{"text": "How man currencies can I hold?", "intent": "fiat_currency_support"}
+{"text": "How do I know when my card will arrive?", "intent": "card_arrival"}
+{"text": "What is the payment in my account that I did not do?", "intent": "card_payment_not_recognised"}
+{"text": "My transaction to pay for an item was returned to my account.", "intent": "reverted_card_payment?"}
+{"text": "What do you need so I can verify my identity?", "intent": "verify_my_identity"}
+{"text": "I have a problem!  The ATM stole my card!", "intent": "card_swallowed"}
+{"text": "What options do I have for holding currencies?", "intent": "fiat_currency_support"}
+{"text": "I am chatting about an order from a long while back.  I never got it to this day and am deeply upset by this!  I want all of my money back!  I just can not accept paying for something I never got.", "intent": "request_refund"}
+{"text": "at the olympics, what country won the gold medal in basketball", "intent": "out_of_scope"}
+{"text": "How long does it take to process cheque deposits?", "intent": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "How do I get a visa card?", "intent": "visa_or_mastercard"}
+{"text": "I just have one other card from the US. Is that okay?", "intent": "supported_cards_and_currencies"}
+{"text": "Why isn't my top up working using my saved American Express in ApplePay?", "intent": "apple_pay_or_google_pay"}
+{"text": "disconnect from wifi immediately please", "intent": "out_of_scope"}
+{"text": "can i get a description of how to use a disposable virtual card", "intent": "get_disposable_virtual_card"}
+{"text": "does eating poop really help your gut fauna", "intent": "out_of_scope"}
+{"text": "Why was I charged for card payment?", "intent": "card_payment_fee_charged"}
+{"text": "I found my card, can I add it to the app?", "intent": "card_linking"}
+{"text": "Is a copy of the police report necessary for completing the report process?", "intent": "lost_or_stolen_card"}
+{"text": "can you retrieve client d's file please", "intent": "out_of_scope"}
+{"text": "Please, activate my card", "intent": "activate_my_card"}
+{"text": "Why do I have to verify the top-up?", "intent": "verify_top_up"}
+{"text": "Why are you declining my payment? Everything was fine.", "intent": "declined_card_payment"}
+{"text": "what is the deadline to register at university of georgia", "intent": "out_of_scope"}
+{"text": "Where is my deposit?", "intent": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "can you find me sheet music for the beatles white album online", "intent": "out_of_scope"}
+{"text": "how long does it take to get your yellow belt in karate", "intent": "out_of_scope"}
+{"text": "I want a refund because my package has been taking too long to arrive. How do I go about doing that?", "intent": "request_refund"}
+{"text": "give me a list of the top 10 tennis players in the world", "intent": "out_of_scope"}
+{"text": "tell me how many blue ties i own", "intent": "out_of_scope"}
+{"text": "what causes dyslexia", "intent": "out_of_scope"}
+{"text": "i need to hire a grass treatment specialist", "intent": "out_of_scope"}
+{"text": "how much weight should i lift to get buff", "intent": "out_of_scope"}
+{"text": "Is there a reason my top up hasn't gone through", "intent": "pending_top_up"}
+{"text": "find someone local who mows lawns", "intent": "out_of_scope"}
+{"text": "Will you be able to send the new card to China?", "intent": "card_about_to_expire"}
+{"text": "what are some natural remedies to help ease stress", "intent": "out_of_scope"}
+{"text": "find out where one can get involved in discussing local election issues", "intent": "out_of_scope"}
+{"text": "Do I get a choice between Visa and Mastercard?", "intent": "visa_or_mastercard"}
+{"text": "when will microsoft drop support for windows 7", "intent": "out_of_scope"}
+{"text": "what's the best style shoe to wear to the prom", "intent": "out_of_scope"}
+{"text": "when is the next full moon", "intent": "out_of_scope"}
+{"text": "My receipt shows an extra charge on my transfer, why is this?", "intent": "transfer_fee_charged"}
+{"text": "Where can I view my PIN?", "intent": "pin_blocked"}
+{"text": "Something is wrong with my passcode", "intent": "passcode_forgotten"}
+{"text": "what do i do if my verification failed", "intent": "unable_to_verify_identity"}
+{"text": "I'm trying to transfer money to another country. It's just pending and not sending. My account details are correct. Please help me.", "intent": "pending_transfer"}
+{"text": "In my statement there is a payment that is I do not recognize", "intent": "card_payment_not_recognised"}
+{"text": "How long can I expect a transfer to pend for?", "intent": "pending_transfer"}
+{"text": "Is there anywhere my card will not be accepted?", "intent": "card_acceptance"}
+{"text": "am i currently connected to wifi", "intent": "out_of_scope"}
+{"text": "I've lost track of my phone or someone stole it.", "intent": "lost_or_stolen_phone"}
+{"text": "are the schools closed", "intent": "out_of_scope"}
+{"text": "There's a direct debit I wish to dispute", "intent": "direct_debit_payment_not_recognised"}
+{"text": "My card hasn't arrived yet.", "intent": "card_arrival"}
+{"text": "How do I get a physical card?", "intent": "order_physical_card"}
+{"text": "I need to make an immediate cancellation related to a transfer. This was a mistake. Please assist quickly so this does not actually go through.", "intent": "cancel_transfer"}
+{"text": "How long does a transfer take to be confirmed?", "intent": "pending_transfer"}
+{"text": "Is there something wrong with your website? I tried topping up my account and it's been close to two hours now and it's still at \"pending\" for some reason. I just joined with you guys and this is the first attempt at this, so maybe I'm wrong, but shouldn't this be instant?", "intent": "pending_top_up"}
+{"text": "I go the wrong exchange rate applied to my purchase in a foreign country.", "intent": "card_payment_wrong_exchange_rate"}
+{"text": "I lost my password", "intent": "passcode_forgotten"}
+{"text": "I've received my card so now I need to know how to sync it to the app.", "intent": "card_linking"}
+{"text": "Can I change my currency from USD to EUR?", "intent": "exchange_via_app"}
+{"text": "can a samurai sword deflect a bullet", "intent": "out_of_scope"}
+{"text": "I thought transfers were free, why was I charged a fee?", "intent": "transfer_fee_charged"}
+{"text": "do i have to setup apple pay to use it", "intent": "apple_pay_or_google_pay"}
+{"text": "how much does it cost to spay a puppy", "intent": "out_of_scope"}
+{"text": "what will it take to achieve world peace", "intent": "out_of_scope"}
+{"text": "I topped up by card a while ago and it's still pending, surely it should be done by now?", "intent": "pending_top_up"}
+{"text": "Do you offer a discount on multiple currency exchanges?", "intent": "exchange_charge"}
+{"text": "show me the new york times most popular book list for this week", "intent": "out_of_scope"}
+{"text": "I have an unauthorized transaction on my statement", "intent": "card_payment_not_recognised"}
+{"text": "I see a cash withdrawal that I did not perform.", "intent": "cash_withdrawal_not_recognised"}
+{"text": "What can I do to verify my identity?", "intent": "verify_my_identity"}
+{"text": "Which cards do you guys support? I want to top up using my credit card.", "intent": "supported_cards_and_currencies"}
+{"text": "renew gym membership", "intent": "out_of_scope"}
+{"text": "I noticed an extra $1 charge on my statement, can you tell me why that is?", "intent": "extra_charge_on_statement"}
+{"text": "is gambling legal in my state", "intent": "out_of_scope"}
+{"text": "My things were stolen yesterday and I can't use any apps or anything, so I am going to need some help.", "intent": "lost_or_stolen_phone"}
+{"text": "Do you accept checks?", "intent": "top_up_by_cash_or_cheque"}
+{"text": "When I deposit cheques and cash, my balance does not update.", "intent": "balance_not_updated_after_cheque_or_cash_deposit"}
+{"text": "Even though it's late, I wanted to see about disputing a charge. I was just looking through my transactions over the past couple of months and noticed a pretty large amount that was not completed by me. Is this possibly something I can still do.", "intent": "direct_debit_payment_not_recognised"}
+{"text": "when will the next boston marathon be", "intent": "out_of_scope"}
+{"text": "how do i make a sentence have stylized strike out in microsoft word", "intent": "out_of_scope"}
+{"text": "how do you repel a bear when you're out on a hike", "intent": "out_of_scope"}
+{"text": "are there any school closures today", "intent": "out_of_scope"}
+{"text": "find a good toy to give a 5 year old boy that costs less than $40", "intent": "out_of_scope"}
+{"text": "tell me something about linkin park", "intent": "out_of_scope"}
+{"text": "If I need to exchange currency is there an extra fee?", "intent": "exchange_charge"}
+{"text": "Cannot access my top up.", "intent": "topping_up_by_card"}
+{"text": "find out where parking is close to the stadium", "intent": "out_of_scope"}
+{"text": "Hi,I tried to get some money out but the machine was not working .The transaction still seems in progress! Can you please check what's going on.I don't want to be charged for money that I did not received.", "intent": "pending_cash_withdrawal"}
+{"text": "What is the need to verify my identity?", "intent": "why_verify_identity"}
+{"text": "what brush can i use to wash my car that won't scratch it", "intent": "out_of_scope"}
+{"text": "Do you have a top-up limit?", "intent": "top_up_limits"}
+{"text": "search the web for monthly parking near my house", "intent": "out_of_scope"}
+{"text": "research how many deaths has resulted from skydiving", "intent": "out_of_scope"}
+{"text": "show me what one should do to get ahead in a tech corporation", "intent": "out_of_scope"}
+{"text": "can I transfer my salary if it's in a different currency?", "intent": "receiving_money"}
+{"text": "still waiting on my new card", "intent": "card_arrival"}
+{"text": "It wants me to verify the top up. Why?", "intent": "verify_top_up"}
+{"text": "The wrong amount of cash came out of the ATM today when I went to withdraw. When I looked at the app, it was showing it was much more.", "intent": "wrong_amount_of_cash_received"}
+{"text": "can you look up grocery coupons for me", "intent": "out_of_scope"}
+{"text": "make an ad to sell my real estate", "intent": "out_of_scope"}
+{"text": "I am awaiting my refund", "intent": "Refund_not_showing_up"}
+{"text": "When can I order a disposable virtual card?", "intent": "get_disposable_virtual_card"}
+{"text": "Can i make transactions before identity verification is complete?", "intent": "why_verify_identity"}
+{"text": "Is my country supported", "intent": "country_support"}
+{"text": "how many polar bears are still alive in the arctic", "intent": "out_of_scope"}
+{"text": "look up local repair shops that work on vacuum cleaners", "intent": "out_of_scope"}
+{"text": "I desperately need to change my PIN, but I'm overseas on vacation right now. How can I do this?", "intent": "change_pin"}
+{"text": "How many days does it take until funds are in my account?", "intent": "transfer_timing"}
+{"text": "can you look at what the oldest age is someone can enlist in the army", "intent": "out_of_scope"}
+{"text": "What countries are supported?", "intent": "country_support"}
+{"text": "The ATM at Metro bank on High St. Kensington swallowed my card. How do I get it back?", "intent": "card_swallowed"}
+{"text": "whats your exchange rate", "intent": "exchange_charge"}
+{"text": "what is the extra digits that are sometimes included on my zip code", "intent": "out_of_scope"}
+{"text": "What is the limit to top-up?", "intent": "top_up_limits"}
+{"text": "please print out copies of my resume", "intent": "out_of_scope"}
+{"text": "I got topped up but the application reverted it.", "intent": "top_up_reverted"}
+{"text": "how many acres do you need to buy a horse", "intent": "out_of_scope"}
+{"text": "Will I be charged a fee if I receive a SEPA transfer", "intent": "top_up_by_bank_transfer_charge"}
+{"text": "how to fix walls", "intent": "out_of_scope"}
+{"text": "Why was I declined getting cash?", "intent": "declined_cash_withdrawal"}
+{"text": "Can I top up by cheque?", "intent": "top_up_by_cash_or_cheque"}
+{"text": "There is a suspicious cash withdraw on the account.", "intent": "cash_withdrawal_not_recognised"}
+{"text": "I withdrew some cash out of the ATM over the holiday. It seems that I was charged some outrageous fees. I would not have done that had I been aware of these outrageous charges!", "intent": "wrong_exchange_rate_for_cash_withdrawal"}
+{"text": "Are you able to explain the restrictions of the disposable cards?", "intent": "disposable_card_limits"}
+{"text": "what is the best way to clean ceiling fans", "intent": "out_of_scope"}
+{"text": "Can I verify my identity online?", "intent": "verify_my_identity"}
+{"text": "download all the photos off my phone into the cloud", "intent": "out_of_scope"}
+{"text": "how do you fix a leaking sink", "intent": "out_of_scope"}
+{"text": "What is this \u20ac1 fee in my statement?", "intent": "extra_charge_on_statement"}
+{"text": "what is the government department that regulates emissions", "intent": "out_of_scope"}
+{"text": "There is more than one of the same transaction on my account.", "intent": "transaction_charged_twice"}
+{"text": "give me the news on the newspaper today", "intent": "out_of_scope"}
+{"text": "Change currency", "intent": "exchange_via_app"}
+{"text": "what's going on in the world today", "intent": "out_of_scope"}
+{"text": "display the song lyrics for me", "intent": "out_of_scope"}
+{"text": "I tried to top up using my card, but now the money just disappeared!", "intent": "topping_up_by_card"}
+{"text": "i have a rash, what can i use for it", "intent": "out_of_scope"}
+{"text": "can you tell me how to solve simple algebraic equations with one variable", "intent": "out_of_scope"}
+{"text": "how do i add someone to my account", "intent": "out_of_scope"}
+{"text": "Why is it important to verify a top-up card?", "intent": "verify_top_up"}
+{"text": "If I want to exchange currency, will there be extras?", "intent": "exchange_charge"}
+{"text": "I moved.  Where do I update my details?", "intent": "edit_personal_details"}
+{"text": "what kind of bonds do molecules have", "intent": "out_of_scope"}
+{"text": "find me articles on appropriate wedding attire", "intent": "out_of_scope"}
+{"text": "Do you work with all fiat currencies?", "intent": "fiat_currency_support"}
+{"text": "what's the way for delta to cancel a flight", "intent": "out_of_scope"}
+{"text": "The app reverted my action when I topped up.", "intent": "top_up_reverted"}
+{"text": "How do I check my security settings to allow contactless pay?", "intent": "contactless_not_working"}
+{"text": "Is my card broken?", "intent": "card_not_working"}
+{"text": "I'm having a problem with a money transfer.  I sent some money to a friend a couple of hours ago, and they haven't received it yet.  Why hasn't it gotten to them? How long do transfers need to go through?", "intent": "transfer_not_received_by_recipient"}
+{"text": "Why was I not able to complete a transfer?", "intent": "failed_transfer"}
+{"text": "I got less cash than the one I specified in the ATM", "intent": "wrong_amount_of_cash_received"}
+{"text": "where are most the servicemen right now", "intent": "out_of_scope"}
+{"text": "what's the best way to build a skyscraper", "intent": "out_of_scope"}
+{"text": "how many elements are on the periodic table", "intent": "out_of_scope"}
+{"text": "tell me a summary of reviews that oakley frogskins get on amazon", "intent": "out_of_scope"}
+{"text": "has there ever been total world peace, where no nations in the world are at war", "intent": "out_of_scope"}
+{"text": "I would like to exchange currencies", "intent": "exchange_via_app"}
+{"text": "how do i skip all of the advertisements", "intent": "out_of_scope"}
+{"text": "Why don't I have my transfer?", "intent": "balance_not_updated_after_bank_transfer"}
+{"text": "I am experiencing difficulty providing my identity.", "intent": "unable_to_verify_identity"}
+{"text": "what's in fashion this month", "intent": "out_of_scope"}
+{"text": "I initiated a Bank transfer form Europe, how long will this take?", "intent": "transfer_timing"}
+{"text": "find articles that can help me advance my position in my work field", "intent": "out_of_scope"}
+{"text": "can you really time your compressions to queen's \"another one bites the dust\"", "intent": "out_of_scope"}
+{"text": "I want to change my personal details.", "intent": "edit_personal_details"}
+{"text": "tell me how long until the nascar race begins", "intent": "out_of_scope"}
+{"text": "If I am overseas, how do I change my pin?", "intent": "change_pin"}
+{"text": "I've notice I was charged for withdrawing cash, can you explain why?", "intent": "cash_withdrawal_charge"}
+{"text": "Hi, I don't think your exchange rate is right. I need you to check the official interbank exchange please.", "intent": "card_payment_wrong_exchange_rate"}
+{"text": "What is the base of the exchange rates?", "intent": "exchange_rate"}
+{"text": "My disposable virtual card will not work", "intent": "virtual_card_not_working"}
+{"text": "is it too late to upgrade to first class", "intent": "out_of_scope"}
+{"text": "Does topping up my card have a fee?", "intent": "top_up_by_card_charge"}
+{"text": "My transfer didn't work", "intent": "failed_transfer"}
+{"text": "what's the chemical composition of a fart", "intent": "out_of_scope"}
+{"text": "where can i get the flu shot", "intent": "out_of_scope"}
+{"text": "please spell check my resume", "intent": "out_of_scope"}
+{"text": "Is there a reason I was charged a fee for using my card as payment? I've never had an extra fee before.", "intent": "card_payment_fee_charged"}
+{"text": "Why did my transfer not go through?", "intent": "failed_transfer"}
+{"text": "How do disposable cards work?", "intent": "get_disposable_virtual_card"}
+{"text": "Please tell me about SWIFT transfers at this bank.", "intent": "top_up_by_bank_transfer_charge"}
+{"text": "How many disposable cards is the limit?", "intent": "disposable_card_limits"}
+{"text": "is there a way to change your houses address", "intent": "out_of_scope"}
+{"text": "show me a cool nintendo switch game", "intent": "out_of_scope"}
+{"text": "find out when green book was created", "intent": "out_of_scope"}
+{"text": "does my carrier have coverage in europe", "intent": "out_of_scope"}
+{"text": "how much data does my phone have left this month", "intent": "out_of_scope"}
+{"text": "I'm not in the UK, is it possible for me to still get a card?", "intent": "country_support"}
+{"text": "Help! I keep checking my account, but my refund is not showing. I requested that a seller refund my money a while back, but there is no money showing in my account. What can you do for me?", "intent": "Refund_not_showing_up"}
+{"text": "is there a fee for a transfer? if so how much will it be?", "intent": "top_up_by_bank_transfer_charge"}
+{"text": "I'm out of money, can I add money with my bank?", "intent": "transfer_into_account"}
+{"text": "I need to transfer funds into my account. How can I do this?", "intent": "transfer_into_account"}
+{"text": "I want to return an item.", "intent": "request_refund"}
+{"text": "What currencies is an exchange rate calculated in?", "intent": "exchange_rate"}
+{"text": "I made a transfer and it doesnt' show up in my account.", "intent": "balance_not_updated_after_bank_transfer"}
+{"text": "what does a flashing yellow light mean", "intent": "out_of_scope"}
+{"text": "Is it possible for me to get money out in a different currency?", "intent": "receiving_money"}
+{"text": "can a polar bear live in alabama", "intent": "out_of_scope"}
+{"text": "check to see if i need a pass to use the parking garages downtown", "intent": "out_of_scope"}
+{"text": "My passcode doesn't work", "intent": "passcode_forgotten"}
+{"text": "I have tried transferring money numerous times.  All I keep getting is an error message.  Can you tell me what is going on and how this van be fixed?", "intent": "beneficiary_not_allowed"}
+{"text": "Why did the app deny my top up?", "intent": "top_up_failed"}
+{"text": "How do I interconvert between AUD and GBP?", "intent": "exchange_via_app"}
+{"text": "what does the plus sign mean on my dashboard", "intent": "out_of_scope"}
+{"text": "I transferred money and was charged and want to know why.", "intent": "transfer_fee_charged"}
+{"text": "what is my card PIN", "intent": "get_physical_card"}
+{"text": "When I try and to buy something using my card it keeps getting declined.", "intent": "declined_transfer"}
+{"text": "How can I lookup where funds came from?", "intent": "verify_source_of_funds"}
+{"text": "how long does it take to get a divorce finalized", "intent": "out_of_scope"}
+{"text": "Should i reinstall the payment app?", "intent": "contactless_not_working"}
+{"text": "Why was my account deducted from a seller when I didn't approve of it?", "intent": "direct_debit_payment_not_recognised"}
+{"text": "when was the term \"zombie\" first used", "intent": "out_of_scope"}
+{"text": "latest hair styles for long natural hair", "intent": "out_of_scope"}
+{"text": "close all internet tabs", "intent": "out_of_scope"}
+{"text": "Why couldn't I do a transfer to a beneficiary?", "intent": "beneficiary_not_allowed"}
+{"text": "when do the kids get out of school today", "intent": "out_of_scope"}
+{"text": "I want to use a European bank card for a top up. Must I pay?", "intent": "top_up_by_card_charge"}
+{"text": "The card I have doesn't work.", "intent": "card_not_working"}
+{"text": "when will george rr martin publish the next game of thrones book", "intent": "out_of_scope"}
+{"text": "can you look at when the next iphone is due out", "intent": "out_of_scope"}
+{"text": "Would I be able to get another card for my account, so I could give one to my daughter?", "intent": "getting_spare_card"}
+{"text": "I have a pending transfer", "intent": "pending_transfer"}
+{"text": "Who accepts my card?", "intent": "card_acceptance"}
+{"text": "program my new robot to bring me snacks", "intent": "out_of_scope"}
+{"text": "Can you delete my account please?", "intent": "terminate_account"}
+{"text": "My disposable virtual card was rejected by the merchant, please help?", "intent": "virtual_card_not_working"}
+{"text": "I lost my wallet today with all my credit cards. Will you please block the card and send a replacement?", "intent": "lost_or_stolen_card"}
+{"text": "can you tell me the best time to visit downtown when driving", "intent": "out_of_scope"}
+{"text": "can you get me the scores from the games that were played last night", "intent": "out_of_scope"}
+{"text": "I would like to change my card PIN.", "intent": "change_pin"}
+{"text": "Someone stole my phone yesterday :( is there anything I need to do?", "intent": "lost_or_stolen_phone"}
+{"text": "Why did I have to pay a fee when I got cash?", "intent": "cash_withdrawal_charge"}
+{"text": "Please help me make a transfer. I keep receiving an error and I'm trying to make the initial mortgage payment for a flat I'm buying. What is the deal here?", "intent": "failed_transfer"}
+{"text": "how soon will I see the transfer in my account?", "intent": "transfer_timing"}
+{"text": "Someone has my card number, freeze my account.", "intent": "compromised_card"}
+{"text": "why doesn't english have consistent forms", "intent": "out_of_scope"}
+{"text": "call the grocery store and get their operational hours", "intent": "out_of_scope"}
+{"text": "Why is my debit card being declined when I have money?", "intent": "declined_card_payment"}
+{"text": "The card got declined twice when I tried to use it to buy something online yesterday.", "intent": "declined_transfer"}
+{"text": "what was the closing number of the nasdaq today", "intent": "out_of_scope"}
+{"text": "create several photos of me with different hair styles", "intent": "out_of_scope"}
+{"text": "Cancel my last transfer", "intent": "cancel_transfer"}
+{"text": "what does water taste like", "intent": "out_of_scope"}
+{"text": "How can I top up with cash?", "intent": "top_up_by_cash_or_cheque"}
+{"text": "what time does my ex-boss leave the office", "intent": "out_of_scope"}
+{"text": "My top-up failed, WHY?", "intent": "top_up_failed"}
+{"text": "When I put the wrong pin too much, I got blocked, so can you help me unblock my pin", "intent": "pin_blocked"}
+{"text": "I've been charged more than once for the same transaction", "intent": "transaction_charged_twice"}
+{"text": "Hello, I am facing the issue with my new card as payments are declining again and again. Please help me in this issue.", "intent": "declined_card_payment"}
+{"text": "How do I freeze my bank card, as there has been a strange withdrawal?", "intent": "cash_withdrawal_not_recognised"}
+{"text": "can you give me some stress management tips", "intent": "out_of_scope"}
+{"text": "My account shows the card payment cancelled.", "intent": "reverted_card_payment?"}
+{"text": "what are sigmund freud's most famous books", "intent": "out_of_scope"}
+{"text": "Are there charges for receiving a SEPA transfer?", "intent": "top_up_by_bank_transfer_charge"}
+{"text": "I made a transfer and am still waiting.", "intent": "balance_not_updated_after_bank_transfer"}
+{"text": "what's the first romantic movie ever made", "intent": "out_of_scope"}
+{"text": "show me all biographies on teddy kennedy", "intent": "out_of_scope"}
+{"text": "Can my daughter open an account?", "intent": "age_limit"}
+{"text": "My card stopped working", "intent": "card_not_working"}
+{"text": "How do I get an actual card?", "intent": "order_physical_card"}
+{"text": "Tell me why my virtual disposable card won't work.", "intent": "virtual_card_not_working"}
+{"text": "How long will it take to get my refund", "intent": "Refund_not_showing_up"}
+{"text": "I need to cancel an incorrect transaction.", "intent": "cancel_transfer"}
+{"text": "watch the stories on instagram", "intent": "out_of_scope"}
+{"text": "how many items are in a bakers dozen", "intent": "out_of_scope"}
+{"text": "how many people still live on greenland", "intent": "out_of_scope"}
+{"text": "My card payment did not complete.", "intent": "declined_card_payment"}
+{"text": "What cards and currencies are supported?", "intent": "supported_cards_and_currencies"}
+{"text": "is my card PIN saved in the app", "intent": "get_physical_card"}
+{"text": "what are apartment prices now", "intent": "out_of_scope"}
+{"text": "create a pamphlet on albert einsteins childhood", "intent": "out_of_scope"}
+{"text": "I would like to receive and use the card in Europe, is that possible?", "intent": "country_support"}
+{"text": "Please explain to me the circumstances in which my card payment would be reverted?", "intent": "reverted_card_payment?"}
+{"text": "can i set up mobile deposits", "intent": "out_of_scope"}
+{"text": "make a list of side hustles i could start today to make a little extra cash", "intent": "out_of_scope"}
+{"text": "Why isn't my ID being verified?", "intent": "unable_to_verify_identity"}
+{"text": "what does it mean to join the occult", "intent": "out_of_scope"}
+{"text": "Who accepts this card?", "intent": "card_acceptance"}
+{"text": "How can I stop fraud on my account right now?", "intent": "compromised_card"}
+{"text": "Can I be given a new passcode?", "intent": "passcode_forgotten"}
+{"text": "Do you offer Visa or Mastercard?", "intent": "visa_or_mastercard"}
+{"text": "Approximately how long will an urgent transfer from China take?", "intent": "transfer_timing"}
+{"text": "how do i best deal with the airport", "intent": "out_of_scope"}
+{"text": "My card's frozen, what can I do?", "intent": "pin_blocked"}
+{"text": "What age can sign up for services?", "intent": "age_limit"}
+{"text": "So I just put my top-up into the card and it hasn't changed.", "intent": "pending_top_up"}
+{"text": "what teams are playing right now", "intent": "out_of_scope"}
+{"text": "Delete this account!", "intent": "terminate_account"}
+{"text": "what is albert einstein famous for", "intent": "out_of_scope"}
+{"text": "why do i not have a virtual card", "intent": "getting_virtual_card"}
+{"text": "Is there a way I can get my ATM card back from the machine?", "intent": "card_swallowed"}
+{"text": "What information do you need to verify my Source of Funds?", "intent": "verify_source_of_funds"}
+{"text": "get me a list of universities that provide full scholarships in arizona", "intent": "out_of_scope"}
+{"text": "report outage to my electric provider", "intent": "out_of_scope"}
+{"text": "My payment still hasn't processed!", "intent": "pending_card_payment"}
+{"text": "How long does shipping take to get to a US destination?", "intent": "card_delivery_estimate"}
+{"text": "where does jiu jitsu originate", "intent": "out_of_scope"}
+{"text": "Is there a fee for sending out more than one card?", "intent": "getting_spare_card"}
+{"text": "What happened to where my top-up was canceled?", "intent": "top_up_reverted"}
+{"text": "There is an extra $1 charge", "intent": "extra_charge_on_statement"}
+{"text": "How can I unblock a blocked pin number for my account?", "intent": "pin_blocked"}
+{"text": "I need my card quickly", "intent": "card_delivery_estimate"}
+{"text": "find out which museum houses the most post modern art in new york state", "intent": "out_of_scope"}
+{"text": "If there isn't much money left can it automatically top-up?", "intent": "automatic_top_up"}
+{"text": "how do i get rid of sore throat at home", "intent": "out_of_scope"}
+{"text": "If you send me more cards, are there any charges?", "intent": "getting_spare_card"}
+{"text": "who played ronald weasly", "intent": "out_of_scope"}
+{"text": "What is the age to open an account?", "intent": "age_limit"}
+{"text": "I had to pay in order to do a transfer", "intent": "transfer_fee_charged"}
+{"text": "who has the longest hair ever", "intent": "out_of_scope"}
+{"text": "why couldn't I get cash in the ATM?", "intent": "declined_cash_withdrawal"}
+{"text": "give me the number of a traffic attorney near here", "intent": "out_of_scope"}
+{"text": "I need my card now!", "intent": "card_delivery_estimate"}
+{"text": "I do not wish to verify my identity.", "intent": "why_verify_identity"}
+{"text": "when will nightwish be touring through my city", "intent": "out_of_scope"}
+{"text": "I am not able to do contactless.", "intent": "contactless_not_working"}
+{"text": "has everyone come home from school", "intent": "out_of_scope"}
+{"text": "Why isn't the transfer on my account showing up?", "intent": "balance_not_updated_after_bank_transfer"}
+{"text": "Do ATM cash withdrawals carry a charge now? They've been free in the past, but all of a sudden I have to pay to make ATM withdrawals?", "intent": "cash_withdrawal_charge"}
+{"text": "let me know what time the patriots game starts", "intent": "out_of_scope"}
+{"text": "When will my card payment be done pending?", "intent": "pending_card_payment"}
+{"text": "Where can you deliver cards?", "intent": "order_physical_card"}
+{"text": "wash windshield", "intent": "out_of_scope"}
+{"text": "what is the official language of romania", "intent": "out_of_scope"}
+{"text": "what do you do if your cat eats an octopus", "intent": "out_of_scope"}
+{"text": "What do you charge for top ups?", "intent": "top_up_by_card_charge"}
+{"text": "what should i wear to hike", "intent": "out_of_scope"}
+{"text": "tell me the price of bananas at whole foods this week", "intent": "out_of_scope"}
+{"text": "My exchange went wrong. I swapped Russian Ruble for UK pounds and was charged too much.", "intent": "card_payment_wrong_exchange_rate"}
+{"text": "are there any messages", "intent": "out_of_scope"}
+{"text": "I will need to get a new card soon, how do I order?", "intent": "card_about_to_expire"}
+{"text": "How can someone add money to my account?", "intent": "topping_up_by_card"}
+{"text": "how long does it take to post atm with drawl", "intent": "pending_cash_withdrawal"}
+{"text": "The app doesn't show the card I received.", "intent": "card_linking"}
+{"text": "what is bitcoin trading for currently", "intent": "out_of_scope"}
+{"text": "How do I go about activating my new card?", "intent": "activate_my_card"}
+{"text": "are there any new job postings in my area in the last hour for jobs on craigslist", "intent": "out_of_scope"}
+{"text": "Do I get to choose between Visa and Mastercard?", "intent": "visa_or_mastercard"}
+{"text": "make a list of stocks that would be good to invest in to start making money", "intent": "out_of_scope"}
+{"text": "what is the fee for a cash advance", "intent": "out_of_scope"}
+{"text": "I keep checking my bank statements but I don't see a refund that I've requested from a seller. Can you ensure that I receive the refund from the seller?", "intent": "Refund_not_showing_up"}
+{"text": "find a credit mentoring service number for me please", "intent": "out_of_scope"}
+{"text": "I was at an ATM and it swallowed my card.", "intent": "card_swallowed"}
+{"text": "How do I add the card to my account?", "intent": "card_linking"}

@@ -14,6 +14,21 @@ from v2v_agent.api.main import app, get_settings
 from v2v_agent.config import Settings, load_settings
 
 
+@pytest.fixture(autouse=True)
+def no_trained_classifier(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unit tests must not depend on whether `make train-intent` has been run.
+
+    The intent classifier is an optional, gitignored build artefact. If it
+    happens to exist, `CallSession` loads it and its confidence starts
+    influencing guardrail decisions — so a suite that did not disable it would
+    pass or fail depending on the developer's local state. `tests/test_intent.py`
+    builds its own classifier explicitly and is unaffected.
+    """
+    from v2v_agent.ml import intent
+
+    monkeypatch.setattr(intent.IntentClassifier, "load", staticmethod(lambda path=None: None))
+
+
 @pytest.fixture
 def db_path(tmp_path: Path) -> Path:
     return tmp_path / "test_bank.db"

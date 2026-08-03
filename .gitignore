@@ -15,6 +15,10 @@ data/processed/*
 data/audio/*
 # The mock bank DB is rebuilt from data/samples/bank_seed.json by `make seed`.
 data/*.db
+# Trained model artefacts. The *training data* is committed (data/samples/intents),
+# so `make train-intent` reproduces these in seconds; a 10 MB binary in git is
+# not a reviewable artefact.
+data/models/
 !data/**/.gitkeep
 !data/samples/
 !data/samples/**

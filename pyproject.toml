@@ -29,6 +29,12 @@ monitoring = [
     "logfire>=3.0",
     "langfuse>=2.0",
 ]
+ml = [
+    "joblib>=1.5.3",
+    "pandas>=3.0.5",
+    "pyarrow>=25.0.0",
+    "scikit-learn>=1.9.0",
+]
 
 [dependency-groups]
 dev = [
@@ -68,7 +74,15 @@ explicit_package_bases = true
 # rather than merely unstubbed. Every use of them is confined to
 # `pipeline/audio.py` and function-local.
 [[tool.mypy.overrides]]
-module = ["kokoro.*", "soundfile.*", "presidio_analyzer.*", "presidio_anonymizer.*"]
+module = [
+    "kokoro.*",
+    "soundfile.*",
+    "presidio_analyzer.*",
+    "presidio_anonymizer.*",
+    "sklearn.*",
+    "joblib.*",
+    "pandas.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
