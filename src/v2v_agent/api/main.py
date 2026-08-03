@@ -9,6 +9,7 @@ agent run. Every deliverable is reviewable in the browser from day one.
 from __future__ import annotations
 
 import sqlite3
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -16,9 +17,12 @@ from typing import Any
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from v2v_agent import __version__, store
+from v2v_agent.agent.session import CallSession
 from v2v_agent.config import Settings, load_settings
+from v2v_agent.evals.runner import run_scenario
 from v2v_agent.models import (
     Account,
     CallAudio,
@@ -29,6 +33,7 @@ from v2v_agent.models import (
     Transaction,
     Transcript,
 )
+from v2v_agent.monitoring import metrics, tracing
 from v2v_agent.pipeline import audio, fixtures
 from v2v_agent.tools.registry import TOOL_SPECS
 
@@ -41,6 +46,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Live console calls, keyed by call id. In-memory because a session holds a
+# conversation, not a record — the record is the audit log, which is durable. A
+# real deployment would move these to Redis for multi-worker serving; nothing
+# above this line would change.
+_SESSIONS: dict[str, CallSession] = {}
+
+
+# Enable OTLP export if an endpoint is configured; a no-op otherwise. Done at
+# import rather than in a startup hook so a worker that never serves a request
+# still has tracing wired.
+tracing.configure()
 
 
 def get_settings() -> Settings:
@@ -195,24 +213,105 @@ def get_scenarios() -> list[Scenario]:
 
 
 @app.post("/api/simulator/run")
-def run_simulator(scenario_id: str) -> dict[str, Any]:
-    """Run a scenario through the agent.
+async def run_simulator(
+    scenario_id: str,
+    k: int = 1,
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Run a scenario end to end: simulated customer, real agent, real graders.
 
-    Phase 0 returns the scenario's declared expectations so the runner UI can be
-    built and reviewed now; Phase 1 replaces the body with a real agent run and
-    Phase 4 adds the user simulator and graders behind the same response shape.
+    Each attempt runs against its own throwaway database — the final-state
+    assertions would mean nothing if a run inherited the previous one's bank.
     """
     scenarios = {s.id: s for s in fixtures.load_scenarios()}
     scenario = scenarios.get(scenario_id)
     if scenario is None:
         raise HTTPException(status_code=404, detail=f"unknown scenario: {scenario_id}")
+
+    if not settings.has_llm_credentials:
+        # Not an error: a checkout without a key can still review everything the
+        # scenario declares, which is most of what this page is for.
+        return {
+            "scenario_id": scenario.id,
+            "status": "no_credentials",
+            "detail": "Set ANTHROPIC_API_KEY in .env to run scenarios against a live model.",
+            "persona": scenario.persona,
+            "user_goal": scenario.user_goal,
+            "assertions": scenario.assertions,
+            "expects_escalation": scenario.expects_escalation,
+            "runs": [],
+        }
+
+    with tempfile.TemporaryDirectory() as tmp:
+        report = await run_scenario(
+            scenario, Path(tmp) / "eval.db", k=max(1, min(k, 5)), settings=settings
+        )
+
     return {
         "scenario_id": scenario.id,
-        "status": "not_implemented",
-        "detail": "Agent run lands in Phase 1; graders in Phase 4.",
+        "status": "ok",
         "persona": scenario.persona,
         "user_goal": scenario.user_goal,
         "assertions": scenario.assertions,
         "expects_escalation": scenario.expects_escalation,
-        "turns": [],
+        "attempts": report.attempts,
+        "passes": report.passes,
+        "pass_k": report.pass_k,
+        "runs": [r.model_dump() for r in report.runs],
     }
+
+
+# --- Live call (the console's own phone line) -----------------------------
+
+
+class SayRequest(BaseModel):
+    call_id: str
+    text: str
+
+
+@app.post("/api/calls/say")
+async def call_say(
+    body: SayRequest,
+    conn: sqlite3.Connection = Depends(get_conn),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Speak one turn to the agent and get the reply plus every gate decision.
+
+    Sessions are held in memory keyed by call id, so a multi-turn conversation —
+    including the confirmation read-back, which spans turns by design — can be
+    driven from the console.
+    """
+    if not settings.has_llm_credentials:
+        raise HTTPException(
+            status_code=503,
+            detail="ANTHROPIC_API_KEY is not set — the agent needs a live model.",
+        )
+
+    session = _SESSIONS.get(body.call_id)
+    if session is None:
+        session = CallSession(conn, body.call_id, settings=settings)
+        _SESSIONS[body.call_id] = session
+
+    turn = await session.say(body.text)
+    return {"turn": turn.model_dump(), "escalated": session.escalated}
+
+
+@app.delete("/api/calls/{call_id}")
+def end_call(call_id: str) -> dict[str, Any]:
+    """Hang up: drop the in-memory session. The audit log is untouched."""
+    existed = _SESSIONS.pop(call_id, None) is not None
+    return {"call_id": call_id, "ended": existed}
+
+
+# --- Monitoring -----------------------------------------------------------
+
+
+@app.get("/api/metrics")
+def get_metrics(conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """Operational metrics, computed from the audit log rather than emitted apart.
+
+    Same source as the compliance record, so the dashboard and the audit trail
+    cannot disagree about what happened.
+    """
+    computed = metrics.compute(conn)
+    return {**computed, "alerts": metrics.alerts(computed)}

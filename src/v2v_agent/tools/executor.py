@@ -33,6 +33,7 @@ from v2v_agent.guardrails import gate, pii
 from v2v_agent.guardrails.gate import ActionRequest, Decision, GateDecision
 from v2v_agent.guardrails.signals import scan_tool_args
 from v2v_agent.guardrails.state import ConversationState, PendingConfirmation, RiskSignal
+from v2v_agent.monitoring import tracing
 from v2v_agent.rag.search import search_kb
 from v2v_agent.tools import bank
 from v2v_agent.tools.registry import TOOLS_BY_NAME
@@ -192,6 +193,19 @@ def _execute_locked(
             )
 
     _apply_state_effects(state, tool, decision, result)
+
+    # One span per gate decision — the unit of analysis in the dashboards. A
+    # no-op unless the monitoring extra is installed and an endpoint is set.
+    tracing.record_tool_call(
+        call_id=state.call_id,
+        turn=state.turn,
+        tool=tool,
+        decision=decision.decision.value,
+        rule=decision.rule,
+        auth_level=state.auth_level.value,
+        signals=sorted(s.value for s in state.signals),
+        amount_aud=request.amount_aud,
+    )
 
     store.append_audit(
         conn,

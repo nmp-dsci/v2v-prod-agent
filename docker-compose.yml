@@ -1,0 +1,73 @@
+# App plus the self-hosted monitoring stack.
+#
+#   docker compose up -d          # everything
+#   docker compose up -d api web  # just the app, no monitoring
+#
+# Langfuse is self-hosted rather than SaaS on purpose: call traces from a bank
+# are exactly the data you do not ship to a third party, and demonstrating that
+# the observability story survives that constraint is part of the point.
+
+services:
+  api:
+    build:
+      context: .
+      target: api
+    ports:
+      - "8000:8000"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      V2V_DB_PATH: /data/bank.db
+      # Unset by default: the app must run with no monitoring stack at all.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes:
+      - bank-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "5240:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # --- Monitoring (optional; `--profile monitoring`) ---
+
+  langfuse:
+    image: langfuse/langfuse:2
+    profiles: [monitoring]
+    ports:
+      - "3000:3000"
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-change-me-in-any-real-deployment}
+      SALT: ${LANGFUSE_SALT:-change-me-too}
+      TELEMETRY_ENABLED: "false"
+
+  langfuse-db:
+    image: postgres:16-alpine
+    profiles: [monitoring]
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  bank-data:
+  langfuse-data:

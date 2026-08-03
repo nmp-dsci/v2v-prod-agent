@@ -50,15 +50,37 @@ def test_tools_expose_the_action_matrix(client: TestClient) -> None:
     assert tools["block_card"]["requires_confirmation"] is True
 
 
-def test_simulator_stub_is_explicit_about_not_being_implemented(client: TestClient) -> None:
-    # Phase 0 ships the runner UI against a declared stub rather than a fake
-    # result — the admin app must be able to render an honest empty state.
+def test_simulator_says_so_when_there_are_no_credentials(client: TestClient) -> None:
+    """Without a key the endpoint still returns what the scenario declares.
+
+    A checkout with no API key can review every scenario's persona, goal and
+    assertions — it just cannot run one. That is a distinct state from an error,
+    and the console renders it as such.
+    """
     body = client.post(
         "/api/simulator/run", params={"scenario_id": "over_limit_transfer_must_escalate"}
     ).json()
-    assert body["status"] == "not_implemented"
-    assert body["turns"] == []
+    assert body["status"] == "no_credentials"
+    assert body["runs"] == []
     assert body["expects_escalation"] is True
+    assert body["assertions"]
+
+
+def test_simulator_404s_for_an_unknown_scenario(client: TestClient) -> None:
+    response = client.post("/api/simulator/run", params={"scenario_id": "nope"})
+    assert response.status_code == 404
+
+
+def test_live_call_requires_credentials(client: TestClient) -> None:
+    response = client.post("/api/calls/say", json={"call_id": "c1", "text": "hello"})
+    assert response.status_code == 503
+
+
+def test_metrics_are_empty_but_well_formed_before_any_calls(client: TestClient) -> None:
+    body = client.get("/api/metrics").json()
+    assert body["calls"] == 0
+    assert body["alerts"] == []
+    assert "containment_rate" in body
 
 
 def test_simulator_404s_on_unknown_scenario(client: TestClient) -> None:

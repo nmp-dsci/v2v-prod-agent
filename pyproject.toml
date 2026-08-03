@@ -82,6 +82,10 @@ module = [
     "sklearn.*",
     "joblib.*",
     "pandas.*",
+    "faster_whisper.*",
+    "sounddevice.*",
+    "torch.*",
+    "opentelemetry.*",
 ]
 ignore_missing_imports = true
 
