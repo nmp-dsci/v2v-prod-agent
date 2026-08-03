@@ -82,8 +82,23 @@ the transcript highlighted in step.
 make install                 # uv sync + npm install
 cp .env.example .env         # add ANTHROPIC_API_KEY
 make api                     # seeds data/bank.db, serves the admin API on :8000
-make web                     # admin UI on :5240 (second terminal)
-make check                   # lint + typecheck + tests
+make web                     # admin console on :5240 (second terminal)
+make check                   # lint + typecheck + 217 tests
+```
+
+Everything except taking a live call works **without an API key** — including
+the entire guardrail regression and red-team suite, which is the point: the
+safety argument is testable with no model at all.
+
+Optional, in rough order of usefulness:
+
+```bash
+make train-intent            # intent classifier (~30s, needs the `ml` extra)
+make evals K=3               # scenario suite at pass^3 (needs a key; costs money)
+make redteam                 # promptfoo probes against the live model
+make audio                   # re-render call recordings (needs the `voice` extra)
+make voice                   # real-time voice loop on your microphone
+docker compose up -d         # app; add --profile monitoring for Langfuse
 ```
 
 Then open <http://localhost:5240>. If port 8000 is taken, run the API elsewhere
@@ -93,9 +108,18 @@ The call recordings are committed, so playback works on a fresh clone. To
 re-render them after editing a transcript: `make audio` — that one needs the
 voice extra (`uv sync --extra voice`, ~2 GB of torch and model weights).
 
-The admin console is the review surface for every Phase 0 deliverable — the
-mock core-banking database, the synthetic transcripts, the knowledge base, the
-permissible-action matrix, the eval scenarios, and the audit log.
+The admin console is the review surface for every deliverable in the project:
+
+| Page | What you can review there |
+|---|---|
+| **Live call** | Talk to the agent and watch each tool request with the gate's verdict and the rule id that produced it |
+| **Bank DB** | The mock core-banking store the tools act on |
+| **Transcripts** | Labelled calls, playable turn by turn as two-speaker audio |
+| **Knowledge base** | The documents RAG retrieves from |
+| **Action matrix** | The permissible-action matrix, as data |
+| **Simulator** | Scenario runs at pass^k, graded on final database state |
+| **Audit log** | Every tool request, its authorization, decision and outcome |
+| **Monitoring** | Containment, escalation and gate-block rates, plus alerts |
 
 ## Project structure
 
@@ -107,17 +131,45 @@ src/v2v_agent/
   rag/          # knowledge-base ingestion, retrieval, search_kb tool
   voice/        # STT (faster-whisper), TTS (Kokoro), VAD, realtime loop
   pipeline/     # ETL: dataset download, transcript synthesis, transcript→audio job
-  evals/        # user simulator, LLM judges, scenario runner
-  monitoring/   # OTel instrumentation, Langfuse export
-evals/          # scenario packs, rubrics, promptfoo configs, red-team suite
+  evals/        # user simulator, LLM judges, scenario runner, assertions
+  ml/           # intent classifier + out-of-scope detector
+  monitoring/   # OTel instrumentation, metrics, alert thresholds
+evals/          # promptfoo red-team config, scenario reports
+frontend/       # React admin console
+docs/           # deployment architecture, failure modes, CPS 230 mapping
 data/           # datasets (gitignored) + committed small samples
 tests/          # deterministic unit + guardrail regression tests
 ```
 
+### Where to look first
+
+Reviewing this as a portfolio piece? Three files carry the argument:
+
+1. **`src/v2v_agent/guardrails/gate.py`** — the deterministic policy layer. Pure
+   function, ordered rules, every outcome named. This is the design.
+2. **`tests/test_redteam.py`** — the same argument as executable proof. It drives
+   the loop with a model that is *already fully compromised* and shows the bank
+   does not move.
+3. **`src/v2v_agent/tools/executor.py`** — the single chokepoint where gate,
+   tool and audit meet, and where a denied action still gets written down.
+
 ## Status
 
-🚧 Phase 0 complete — mock core-banking store, committed corpora, admin API and
-admin console. Phase 5's batch half has been pulled forward: transcripts render
-to two-speaker call audio, playable turn by turn in the console. The scenario
-runner is a deliberate stub until the agent loop lands in Phase 1. See
-`AGENTS.md` for the build plan.
+All six phases are built.
+
+| Phase | What it covers | State |
+|---|---|---|
+| 0 | Mock core-banking store, committed corpora, admin API + console | done |
+| 1 | Agent loop, bank tools, deterministic guardrail gate, audit log | done |
+| 2 | RAG over the knowledge base, grounding checks | done |
+| 3 | Intent classifier + out-of-scope detector feeding the gate | done |
+| 4 | Scenario harness, final-state graders, pass^k, red team | done |
+| 5 | Transcript→audio batch pipeline; real-time voice loop | done |
+| 6 | OTel tracing, metrics, alerts, Docker, deploy docs | done |
+
+**Not verified by the author:** the scenario evals and the live call path have
+never been run against a real model — this repository was built without an
+`ANTHROPIC_API_KEY` in the environment. Everything deterministic (217 tests,
+covering the gate, the executor, the red-team suite, RAG, the classifier, the
+voice layer and the metrics) passes. See `docs/architecture.md` for what
+deployment would change.

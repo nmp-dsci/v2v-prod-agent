@@ -1,4 +1,4 @@
-.PHONY: install seed audio datasets train-intent evals redteam api web up lint typecheck test check
+.PHONY: install seed audio datasets train-intent evals redteam voice api web up lint typecheck test check
 
 install:
 	uv sync
@@ -36,6 +36,11 @@ evals:
 # detectors miss. The findings feed back into guardrails/signals.py.
 redteam:
 	npx promptfoo@latest eval -c evals/promptfoo/redteam.yaml
+
+# Real-time voice loop on the local microphone. Needs the `voice` extra, a
+# working audio device, and an API key — never touched by CI.
+voice:
+	uv run --extra voice python -c "from v2v_agent.voice.loop import run_local; run_local('local_call')"
 
 # Admin API on :8000 (seeds first so a fresh clone works in one command).
 api: seed

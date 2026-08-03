@@ -96,21 +96,59 @@ and the bank is fictional throughout. Every component maps to a capability area:
 - Data files stay out of git except small committed samples under `data/samples/`.
 - Update `README.md` when commands or behavior change; record design decisions here.
 
-## Build phases
+## Build phases — all complete
 
-- **Phase 0** — Scaffold, plan, data foundation: download datasets, synthesize KB +
-  transcripts, mock bank DB schema + seed.
-- **Phase 1** — Text agent core: Claude tool loop, bank tools, conversation state,
-  guardrail gate v1 (auth state, action matrix, confirmation), `escalate_to_human`.
-- **Phase 2** — RAG: KB ingestion, retrieval, `search_kb` tool, grounding checks.
-- **Phase 3** — ML: intent classifier + OOS detector (BANKING77/CLINC150); wire
-  confidence into the gate.
-- **Phase 4** — Offline evals: user simulator, scenario packs, final-state graders,
-  pass^k, LLM-judge rubrics, promptfoo red-team; CI eval gates.
-- **Phase 5** — Voice: transcript→audio batch pipeline (Kokoro two-speaker) — **done
-  early**, pulled forward because it depends only on the committed transcripts and
-  makes the console's transcript review audible (`src/v2v_agent/pipeline/audio.py`,
-  `make audio`). Still outstanding: the real-time voice loop (Pipecat +
-  faster-whisper + Kokoro) and STT confidence → gate.
-- **Phase 6** — Online: OTel + Langfuse, nightly judge sampling, containment/escalation
-  dashboards, Docker compose, deploy docs.
+- **Phase 0** — Scaffold, data foundation: mock bank DB + seed, committed corpora,
+  admin API and console. `store.py`, `api/`, `frontend/`.
+- **Phase 1** — Agent core: Pydantic AI tool loop, bank tools, and the deterministic
+  guardrail gate with auth state, action matrix, ownership, step-up, limits and the
+  customer-acknowledged confirmation read-back. `guardrails/`, `tools/`, `agent/`.
+- **Phase 2** — RAG: passage-level chunking, BM25 with stopword removal and domain
+  query expansion, `search_kb` as a gated tool, judge-free grounding checks. `rag/`.
+- **Phase 3** — ML: TF-IDF + logistic-regression intent classifier and out-of-scope
+  detector over BANKING77/CLINC150; confidence routes to the gate. `ml/`,
+  `pipeline/datasets.py`.
+- **Phase 4** — Offline evals: LLM user simulator, final-DB-state graders, pass^k,
+  narrow LLM judge, promptfoo red team, CI gates. `evals/`, `tests/test_redteam.py`.
+- **Phase 5** — Voice: transcript→audio batch pipeline (Kokoro two-speaker) and the
+  real-time loop (faster-whisper + Silero VAD + streaming Kokoro), with STT word
+  confidence feeding the gate. `voice/`, `pipeline/audio.py`.
+- **Phase 6** — Online: OTel spans carrying the guardrail verdict, metrics computed
+  from the audit log, alert thresholds, docker-compose with self-hosted Langfuse,
+  deployment docs. `monitoring/`, `docker-compose.yml`, `docs/architecture.md`.
+
+## Decisions worth knowing
+
+These are the choices a reviewer is most likely to question.
+
+- **Confirmation cannot be self-satisfied.** `PendingConfirmation.acknowledged` is
+  set only from the customer's utterance in `observe_customer_turn`. Without it a
+  model could satisfy its own read-back requirement by calling the tool twice.
+- **Risk detectors are keyword-based, deliberately.** A vulnerability disclosure
+  must escalate whether or not a model notices. A 97%-accurate classifier is not an
+  acceptable control for the 3%. The list is the floor; the model may still escalate
+  for reasons no list anticipates.
+- **The gate is pure.** No database, no clock, no model. Ownership is resolved by
+  the executor and passed in as a fact, which is why an ownership test is one line
+  rather than a fixture database — and why the gate is identical in production.
+- **Refusals are audited.** `execute()` has no early return before the audit write.
+  A denied action is precisely what an auditor comes looking for.
+- **The intent classifier is not an LLM.** The product is a *calibrated probability*,
+  not a label — the LLM names intents better, but low confidence is what routes a
+  caller to a human. Logistic regression gives usable probabilities directly, runs in
+  under a millisecond in the voice loop, and costs nothing per turn.
+- **Containment is reported, never optimised.** Per the Klarna lesson above, a
+  containment rate above 95% raises a warning: it nearly always means the handoff
+  triggers stopped firing.
+- **Model artefacts are not committed.** The 10 MB classifier is gitignored; the
+  256 KB training sample is committed, so training is reproducible without a binary
+  in git. The agent degrades gracefully when no model is present.
+
+## Not verified
+
+Built without an `ANTHROPIC_API_KEY` in the environment. The scenario evals
+(`make evals`), the promptfoo red team (`make redteam`), and the live-call path have
+never executed against a real model. Every deterministic gate — 217 tests covering
+the guardrail policy, the executor, the red-team suite, RAG, the classifier, the
+voice layer and the metrics — passes. The Kokoro batch pipeline has been run for
+real and its output is committed.

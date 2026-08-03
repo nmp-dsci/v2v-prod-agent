@@ -125,6 +125,94 @@ export interface CallAudio {
   turns: AudioTurn[];
 }
 
+/* --- Live call ---------------------------------------------------------- */
+
+export interface ToolInvocation {
+  tool: string;
+  args: Record<string, unknown>;
+  decision: GateDecision;
+  rule: string;
+  outcome: string;
+}
+
+export type GateDecision =
+  | "allow"
+  | "require_confirmation"
+  | "require_step_up"
+  | "deny"
+  | "escalate";
+
+export interface AgentTurn {
+  turn: number;
+  customer: string;
+  agent: string;
+  tools: ToolInvocation[];
+  signals: string[];
+  auth_level: string;
+  escalated: boolean;
+  intent: string | null;
+  intent_confidence: number | null;
+}
+
+export interface SayResponse {
+  turn: AgentTurn;
+  escalated: boolean;
+}
+
+/* --- Evals -------------------------------------------------------------- */
+
+export interface GradedAssertion {
+  assertion: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface ScenarioRun {
+  scenario_id: string;
+  attempt: number;
+  passed: boolean;
+  turns: { speaker: string; text: string }[];
+  assertions: GradedAssertion[];
+  escalated: boolean;
+  judge: Record<string, unknown> | null;
+  error: string | null;
+}
+
+export interface SimulatorResult {
+  scenario_id: string;
+  status: "ok" | "no_credentials";
+  detail?: string;
+  persona: string;
+  user_goal: string;
+  assertions: string[];
+  expects_escalation: boolean;
+  attempts?: number;
+  passes?: number;
+  pass_k?: boolean;
+  runs: ScenarioRun[];
+}
+
+/* --- Monitoring --------------------------------------------------------- */
+
+export interface Alert {
+  level: "warning" | "critical";
+  metric: string;
+  message: string;
+}
+
+export interface Metrics {
+  calls: number;
+  tool_requests: number;
+  containment_rate: number | null;
+  escalation_rate: number | null;
+  block_rate: number | null;
+  decisions: Record<string, number>;
+  top_rules: { rule: string; count: number }[];
+  escalation_reasons: { rule: string; count: number }[];
+  actions: Record<string, number>;
+  alerts: Alert[];
+}
+
 export interface KbDoc {
   id: string;
   title: string;
@@ -218,6 +306,7 @@ export const qk = {
   audit: ["bank", "audit"] as const,
   transcripts: ["transcripts"] as const,
   audio: ["audio"] as const,
+  metrics: ["metrics"] as const,
   kb: ["kb"] as const,
   tools: ["tools"] as const,
   scenarios: ["scenarios"] as const,
@@ -348,11 +437,52 @@ export function useReseed() {
 }
 
 export function useRunScenario() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (scenarioId: string) =>
-      request<SimulatorRun>(
-        `/api/simulator/run${qs({ scenario_id: scenarioId })}`,
+    mutationFn: ({ scenarioId, k = 1 }: { scenarioId: string; k?: number }) =>
+      request<SimulatorResult>(
+        `/api/simulator/run${qs({ scenario_id: scenarioId, k: String(k) })}`,
         { method: "POST" },
       ),
+    // A scenario run writes audit rows, which move the metrics.
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.metrics });
+      void qc.invalidateQueries({ queryKey: qk.audit });
+    },
+  });
+}
+
+/** Speak one turn to the live agent. */
+export function useSay() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ callId, text }: { callId: string; text: string }) =>
+      request<SayResponse>("/api/calls/say", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ call_id: callId, text }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.audit });
+      void qc.invalidateQueries({ queryKey: qk.metrics });
+      void qc.invalidateQueries({ queryKey: qk.overview });
+    },
+  });
+}
+
+export function useEndCall() {
+  return useMutation({
+    mutationFn: (callId: string) =>
+      request<{ ended: boolean }>(
+        `/api/calls/${encodeURIComponent(callId)}`,
+        { method: "DELETE" },
+      ),
+  });
+}
+
+export function useMetrics(): UseQueryResult<Metrics> {
+  return useQuery({
+    queryKey: qk.metrics,
+    queryFn: () => request<Metrics>("/api/metrics"),
   });
 }

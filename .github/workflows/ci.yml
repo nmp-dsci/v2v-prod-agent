@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # The LLM-judged suites cost money, so they run nightly rather than
+    # per-merge. The deterministic gates below run on every push.
+    - cron: "17 14 * * *"
 
 jobs:
   lint:
@@ -29,10 +33,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      # Deterministic gates only: unit tests + guardrail regression suite.
-      # LLM-judged scenario evals run on a schedule, not per-merge (cost).
+      # Deterministic gates only — no network, no model, no API key. The ml
+      # extra is installed because the intent tests train a small model from the
+      # committed sample, which proves the training pipeline rather than just
+      # that someone once produced a file.
       - name: Tests
-        run: uv run pytest -q
+        run: uv run --extra ml pytest -q
+
+  guardrails:
+    # Called out as its own job so a failure here is unmistakable in the PR
+    # checks list: this is the suite that decides whether the agent is safe to
+    # act, and it must never be lost among the other tests.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Guardrail regression + red team
+        run: uv run pytest -q tests/test_guardrails.py tests/test_executor.py tests/test_redteam.py
 
   frontend:
     runs-on: ubuntu-latest
@@ -48,3 +65,31 @@ jobs:
       # `build` runs `tsc --noEmit` first, so this is the typecheck gate too.
       - name: Typecheck and build
         run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Build only — publishing is a release concern, not a per-PR one.
+      - name: Build API image
+        run: docker build -t v2v-api .
+      - name: Build console image
+        run: docker build -t v2v-web ./frontend
+
+  scenario-evals:
+    # Costs money and needs a live model, so: nightly, or on demand. Never a
+    # merge gate — a flaky LLM judge must not be able to block a PR.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Scenario suite (pass^3)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run python -m v2v_agent.evals.cli -k 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: evals/reports/

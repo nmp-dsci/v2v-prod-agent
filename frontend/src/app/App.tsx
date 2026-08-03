@@ -3,7 +3,9 @@ import { Sidebar } from "@/app/Sidebar";
 import { ActionMatrixPage } from "@/pages/ActionMatrixPage";
 import { AuditPage } from "@/pages/AuditPage";
 import { BankPage } from "@/pages/BankPage";
+import { CallPage } from "@/pages/CallPage";
 import { KbPage } from "@/pages/KbPage";
+import { MonitoringPage } from "@/pages/MonitoringPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { SimulatorPage } from "@/pages/SimulatorPage";
 import { TranscriptsPage } from "@/pages/TranscriptsPage";
@@ -17,12 +19,14 @@ export default function App() {
       <main className="min-w-0 overflow-y-auto p-4 md:p-6">
         <Routes>
           <Route path="/" element={<OverviewPage />} />
+          <Route path="/call" element={<CallPage />} />
           <Route path="/bank" element={<BankPage />} />
           <Route path="/transcripts" element={<TranscriptsPage />} />
           <Route path="/kb" element={<KbPage />} />
           <Route path="/tools" element={<ActionMatrixPage />} />
           <Route path="/simulator" element={<SimulatorPage />} />
           <Route path="/audit" element={<AuditPage />} />
+          <Route path="/monitoring" element={<MonitoringPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

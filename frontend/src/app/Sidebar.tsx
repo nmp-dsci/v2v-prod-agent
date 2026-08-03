@@ -1,9 +1,11 @@
 import {
+  Activity,
   BookOpen,
   Database,
   FlaskConical,
   LayoutDashboard,
   MessagesSquare,
+  PhoneCall,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
@@ -22,7 +24,10 @@ interface NavItem {
 const NAV: { section: string; items: NavItem[] }[] = [
   {
     section: "Console",
-    items: [{ to: "/", label: "Overview", icon: LayoutDashboard }],
+    items: [
+      { to: "/", label: "Overview", icon: LayoutDashboard },
+      { to: "/call", label: "Live call", icon: PhoneCall },
+    ],
   },
   {
     section: "Data",
@@ -38,6 +43,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
       { to: "/tools", label: "Action matrix", icon: ShieldCheck },
       { to: "/simulator", label: "Simulator", icon: FlaskConical },
       { to: "/audit", label: "Audit log", icon: ScrollText },
+      { to: "/monitoring", label: "Monitoring", icon: Activity },
     ],
   },
 ];

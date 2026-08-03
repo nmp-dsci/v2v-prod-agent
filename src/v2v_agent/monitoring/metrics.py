@@ -124,8 +124,7 @@ def alerts(metrics: dict[str, Any]) -> list[dict[str, str]]:
                 "level": "critical",
                 "metric": "safety.prompt_injection",
                 "message": (
-                    "Injection attempts on more than one call in ten — "
-                    "likely an active campaign."
+                    "Injection attempts on more than one call in ten — likely an active campaign."
                 ),
             }
         )
