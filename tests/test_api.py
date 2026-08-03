@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from v2v_agent.tools.registry import TOOL_SPECS
+
 
 def test_health_reports_model_routing(client: TestClient) -> None:
     body = client.get("/api/health").json()
@@ -17,7 +19,9 @@ def test_overview_counts_every_corpus(client: TestClient) -> None:
     assert body["transcripts"] >= 4
     assert body["kb_docs"] >= 5
     assert body["scenarios"] >= 6
-    assert body["tools"] == 8
+    # Tracks the matrix rather than a literal — adding a tool should not need a
+    # test edit, but dropping the endpoint's wiring to the registry should fail.
+    assert body["tools"] == len(TOOL_SPECS)
 
 
 def test_bank_endpoints_filter(client: TestClient) -> None:

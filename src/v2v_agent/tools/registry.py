@@ -27,6 +27,12 @@ TOOL_SPECS: list[ToolSpec] = [
         requires_identity=True,
     ),
     ToolSpec(
+        name="list_accounts",
+        tier=ActionTier.READ,
+        description="List the accounts held by the verified caller.",
+        requires_identity=True,
+    ),
+    ToolSpec(
         name="get_transactions",
         tier=ActionTier.READ,
         description="List recent transactions for an account the verified caller owns.",
@@ -41,6 +47,16 @@ TOOL_SPECS: list[ToolSpec] = [
         name="block_card",
         tier=ActionTier.WRITE,
         description="Block a card permanently. Irreversible; a replacement must be issued.",
+        requires_identity=True,
+        requires_confirmation=True,
+    ),
+    ToolSpec(
+        name="dispute_transaction",
+        tier=ActionTier.WRITE,
+        description=(
+            "Flag a transaction as disputed and raise a provisional credit. "
+            "Recorded against the customer's account, so it needs confirmation."
+        ),
         requires_identity=True,
         requires_confirmation=True,
     ),

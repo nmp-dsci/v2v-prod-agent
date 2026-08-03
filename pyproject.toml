@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=0.71.0",
     "fastapi>=0.141.1",
     "pydantic>=2.7",
+    "pydantic-ai-slim[anthropic]>=2.22.0",
     "uvicorn[standard]>=0.52.0",
 ]
 
@@ -31,6 +32,7 @@ monitoring = [
 
 [dependency-groups]
 dev = [
+    "anyio>=4.14.2",
     "mypy>=1.11",
     "pytest>=8.3.3",
     "ruff>=0.14.2",
@@ -66,7 +68,7 @@ explicit_package_bases = true
 # rather than merely unstubbed. Every use of them is confined to
 # `pipeline/audio.py` and function-local.
 [[tool.mypy.overrides]]
-module = ["kokoro.*", "soundfile.*"]
+module = ["kokoro.*", "soundfile.*", "presidio_analyzer.*", "presidio_anonymizer.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

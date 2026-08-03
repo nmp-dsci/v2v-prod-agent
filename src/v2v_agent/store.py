@@ -68,9 +68,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 @contextmanager
 def connect(db_path: Path) -> Iterator[sqlite3.Connection]:
-    """Open a connection with row access by column name and FKs enforced."""
+    """Open a connection with row access by column name and FKs enforced.
+
+    `check_same_thread=False` because the agent framework executes tool functions
+    on a worker thread. Concurrent *use* is still forbidden — `tools.executor`
+    holds a lock for the whole authorize-execute-audit sequence, which it needs
+    anyway: two tool calls interleaving would race on the confirmation state, not
+    just on SQLite.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
@@ -171,6 +178,166 @@ def list_transactions(
             "SELECT * FROM transactions ORDER BY date DESC LIMIT ?", (limit,)
         ).fetchall()
     return [Transaction.model_validate({**dict(r), "disputed": bool(r["disputed"])}) for r in rows]
+
+
+def get_customer(conn: sqlite3.Connection, customer_id: str) -> Customer | None:
+    row = conn.execute("SELECT * FROM customers WHERE id = ?", (customer_id,)).fetchone()
+    return Customer.model_validate(dict(row)) if row else None
+
+
+def get_account(conn: sqlite3.Connection, account_id: str) -> Account | None:
+    row = conn.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+    return Account.model_validate(dict(row)) if row else None
+
+
+def get_card(conn: sqlite3.Connection, card_id: str) -> Card | None:
+    row = conn.execute("SELECT * FROM cards WHERE id = ?", (card_id,)).fetchone()
+    return Card.model_validate(dict(row)) if row else None
+
+
+def find_customer_by_dob(conn: sqlite3.Connection, dob: str) -> Customer | None:
+    row = conn.execute("SELECT * FROM customers WHERE dob = ?", (dob,)).fetchone()
+    return Customer.model_validate(dict(row)) if row else None
+
+
+def resource_owner(conn: sqlite3.Connection, tool_args: dict[str, Any]) -> str | None:
+    """Which customer owns the account or card this call names, if any.
+
+    The guardrail gate stays pure — it never touches the database — so ownership
+    is resolved here and handed to it as a fact. `None` means either no resource
+    was named or the named one does not exist; the gate treats both as
+    unauthorized rather than guessing.
+    """
+    # `from_account_id` first: on a transfer it is the account money leaves, and
+    # that is the one the caller must own.
+    account_id = tool_args.get("from_account_id") or tool_args.get("account_id")
+    if isinstance(account_id, str):
+        account = get_account(conn, account_id)
+        return account.customer_id if account else None
+
+    transaction_id = tool_args.get("transaction_id")
+    if isinstance(transaction_id, str):
+        row = conn.execute(
+            "SELECT a.customer_id FROM transactions t"
+            " JOIN accounts a ON a.id = t.account_id WHERE t.id = ?",
+            (transaction_id,),
+        ).fetchone()
+        return str(row["customer_id"]) if row else None
+
+    card_id = tool_args.get("card_id")
+    if isinstance(card_id, str):
+        card = get_card(conn, card_id)
+        if card is None:
+            return None
+        account = get_account(conn, card.account_id)
+        return account.customer_id if account else None
+
+    customer_id = tool_args.get("customer_id")
+    return customer_id if isinstance(customer_id, str) else None
+
+
+# --- Mutations. Each one is the effect a guarded tool call is authorized to have. ---
+
+
+def block_card(conn: sqlite3.Connection, card_id: str) -> Card:
+    conn.execute("UPDATE cards SET status = 'blocked' WHERE id = ?", (card_id,))
+    card = get_card(conn, card_id)
+    if card is None:
+        raise KeyError(f"unknown card: {card_id}")
+    return card
+
+
+def transfer_funds(
+    conn: sqlite3.Connection, from_account_id: str, to_account_id: str, amount_aud: float
+) -> tuple[Account, Account]:
+    """Move money between two accounts, atomically.
+
+    Refuses to overdraw. The *policy* limit on how much may move without a human
+    lives in the guardrail gate; this is only the mechanical integrity check that
+    the core banking system itself would enforce.
+    """
+    source = get_account(conn, from_account_id)
+    destination = get_account(conn, to_account_id)
+    if source is None:
+        raise KeyError(f"unknown account: {from_account_id}")
+    if destination is None:
+        raise KeyError(f"unknown account: {to_account_id}")
+    if amount_aud <= 0:
+        raise ValueError("transfer amount must be positive")
+    if source.balance_aud < amount_aud:
+        raise ValueError(f"insufficient funds in {from_account_id}")
+
+    conn.execute(
+        "UPDATE accounts SET balance_aud = balance_aud - ? WHERE id = ?",
+        (amount_aud, from_account_id),
+    )
+    conn.execute(
+        "UPDATE accounts SET balance_aud = balance_aud + ? WHERE id = ?",
+        (amount_aud, to_account_id),
+    )
+    updated_source = get_account(conn, from_account_id)
+    updated_destination = get_account(conn, to_account_id)
+    assert updated_source is not None and updated_destination is not None
+    return updated_source, updated_destination
+
+
+def update_contact_details(
+    conn: sqlite3.Connection, customer_id: str, phone: str | None = None
+) -> Customer:
+    if phone is not None:
+        conn.execute("UPDATE customers SET phone = ? WHERE id = ?", (phone, customer_id))
+    customer = get_customer(conn, customer_id)
+    if customer is None:
+        raise KeyError(f"unknown customer: {customer_id}")
+    return customer
+
+
+def dispute_transaction(conn: sqlite3.Connection, transaction_id: str) -> Transaction:
+    conn.execute("UPDATE transactions SET disputed = 1 WHERE id = ?", (transaction_id,))
+    row = conn.execute("SELECT * FROM transactions WHERE id = ?", (transaction_id,)).fetchone()
+    if row is None:
+        raise KeyError(f"unknown transaction: {transaction_id}")
+    return Transaction.model_validate({**dict(row), "disputed": True})
+
+
+def append_audit(
+    conn: sqlite3.Connection,
+    *,
+    ts: str,
+    call_id: str,
+    turn: int,
+    requested_action: str,
+    action_args: dict[str, Any],
+    authorization: dict[str, Any],
+    gate_decision: str,
+    policy_rule: str | None,
+    outcome: str,
+    model: str | None = None,
+    trace_id: str | None = None,
+) -> None:
+    """Write one CPS 230-shaped audit row: action, authorization, decision, outcome.
+
+    Called for *every* tool request the agent makes, including the ones the gate
+    refuses — a denied action is exactly the kind of event an auditor asks about.
+    """
+    conn.execute(
+        "INSERT INTO audit_log (ts, call_id, turn, requested_action, action_args,"
+        " authorization, gate_decision, policy_rule, outcome, model, trace_id)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            ts,
+            call_id,
+            turn,
+            requested_action,
+            json.dumps(action_args, sort_keys=True, default=str),
+            json.dumps(authorization, sort_keys=True, default=str),
+            gate_decision,
+            policy_rule,
+            outcome,
+            model,
+            trace_id,
+        ),
+    )
 
 
 def list_audit_log(conn: sqlite3.Connection, limit: int = 200) -> list[dict[str, Any]]:
