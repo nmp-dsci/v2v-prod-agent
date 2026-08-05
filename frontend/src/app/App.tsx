@@ -8,6 +8,7 @@ import { KbPage } from "@/pages/KbPage";
 import { MonitoringPage } from "@/pages/MonitoringPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { RedTeamPage } from "@/pages/RedTeamPage";
+import { RunsPage } from "@/pages/RunsPage";
 import { SimulatorPage } from "@/pages/SimulatorPage";
 import { TranscriptsPage } from "@/pages/TranscriptsPage";
 import { XRayPage } from "@/pages/XRayPage";
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/" element={<OverviewPage />} />
           <Route path="/call" element={<CallPage />} />
           <Route path="/xray" element={<XRayPage />} />
+          <Route path="/runs" element={<RunsPage />} />
           <Route path="/redteam" element={<RedTeamPage />} />
           <Route path="/bank" element={<BankPage />} />
           <Route path="/transcripts" element={<TranscriptsPage />} />

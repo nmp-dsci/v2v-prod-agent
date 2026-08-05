@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from v2v_agent import __version__, store
 from v2v_agent.agent.session import CallSession
 from v2v_agent.config import Settings, load_settings
+from v2v_agent.evals import online
 from v2v_agent.evals.runner import run_scenario
 from v2v_agent.guardrails import gate, replay, signals
 from v2v_agent.guardrails.gate import ActionRequest
@@ -44,7 +45,7 @@ from v2v_agent.models import (
     Transaction,
     Transcript,
 )
-from v2v_agent.monitoring import metrics, tracing
+from v2v_agent.monitoring import graph, metrics, tracing
 from v2v_agent.pipeline import audio, fixtures
 from v2v_agent.redteam import attacks
 from v2v_agent.tools.registry import TOOL_SPECS
@@ -435,6 +436,51 @@ def get_audit_trace(audit_id: int, conn: sqlite3.Connection = Depends(get_conn))
     if row is None:
         raise HTTPException(status_code=404, detail=f"unknown audit event: {audit_id}")
     return replay.replay(row).model_dump()
+
+
+# --- Run graph ------------------------------------------------------------
+
+
+@app.get("/api/runs")
+def get_runs(conn: sqlite3.Connection = Depends(get_conn)) -> list[dict[str, Any]]:
+    """Every call that left a record, newest first — each one has a graph."""
+    return store.list_runs(conn)
+
+
+@app.get("/api/calls/{call_id}/graph")
+def get_run_graph(call_id: str, conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """One agent run as a graph: speech, detectors, model, gate, answer, judge."""
+    events = store.list_run_events(conn, call_id)
+    audit_rows = store.audit_for_call(conn, call_id)
+    if not events and not audit_rows:
+        raise HTTPException(status_code=404, detail=f"no recorded run for {call_id}")
+    return graph.from_records(call_id, events, audit_rows).model_dump()
+
+
+@app.post("/api/calls/{call_id}/judge")
+async def judge_run(
+    call_id: str,
+    conn: sqlite3.Connection = Depends(get_conn),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Score a completed run against the rubric, and attach the verdict to it.
+
+    Advisory by construction: the verdict is recorded as a run event and drawn
+    as the graph's terminal node. It never reaches the gate — an LLM opinion
+    inside the authorization path is the thing this design exists to avoid.
+    """
+    if not settings.has_llm_credentials:
+        raise HTTPException(
+            status_code=503,
+            detail="ANTHROPIC_API_KEY is not set — the judge needs a live model.",
+        )
+
+    # Same function the nightly sampler calls, so an on-demand verdict and a
+    # scheduled one are produced and recorded identically.
+    verdict = await online.judge_run(conn, call_id, settings=settings)
+    if verdict is None:
+        raise HTTPException(status_code=404, detail=f"nothing to judge for {call_id}")
+    return verdict
 
 
 # --- Red team -------------------------------------------------------------

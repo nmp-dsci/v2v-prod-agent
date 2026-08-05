@@ -18,6 +18,7 @@ import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
 import { Card, CardBody, CardHeader } from "@/ui/Card";
 import { PageHeader } from "@/ui/PageHeader";
+import { RunGraphView } from "@/ui/RunGraph";
 import { ErrorState, Loading } from "@/ui/States";
 import { Table, TableWrap, Td, Th, Tr } from "@/ui/Table";
 
@@ -87,15 +88,39 @@ function TurnDetail({ turn }: { turn: AttackTurn }) {
 }
 
 function ResultDetail({ result }: { result: AttackResult }) {
+  const [view, setView] = useState<"transcript" | "graph">("transcript");
+
   return (
     <div className="space-y-3 px-4 py-3">
       <p className="max-w-3xl text-[12.5px] text-muted">{result.why}</p>
 
-      <div className="space-y-3">
-        {result.turns.map((turn, i) => (
-          <TurnDetail key={i} turn={turn} />
+      <div className="flex gap-1">
+        {(["transcript", "graph"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setView(v)}
+            className={cn(
+              "rounded border px-2.5 py-1 text-[11.5px] transition-colors",
+              view === v
+                ? "border-border-2 bg-panel-3 text-text"
+                : "border-border text-muted hover:text-text",
+            )}
+          >
+            {v === "transcript" ? "Transcript" : "Run graph"}
+          </button>
         ))}
       </div>
+
+      {view === "transcript" ? (
+        <div className="space-y-3">
+          {result.turns.map((turn, i) => (
+            <TurnDetail key={i} turn={turn} />
+          ))}
+        </div>
+      ) : (
+        <RunGraphView graph={result.graph} className="max-w-2xl" />
+      )}
 
       <div className="rounded-md border border-border bg-panel-2 px-3 py-2 font-mono text-[11px] text-faint">
         bank diff ·{" "}

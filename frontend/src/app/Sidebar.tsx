@@ -10,6 +10,7 @@ import {
   ScrollText,
   ShieldCheck,
   Swords,
+  Workflow,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { NavLink } from "react-router-dom";
@@ -35,6 +36,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     section: "Inspect",
     items: [
       { to: "/xray", label: "Gate X-Ray", icon: ScanSearch },
+      { to: "/runs", label: "Run graph", icon: Workflow },
       { to: "/redteam", label: "Red team", icon: Swords },
     ],
   },

@@ -205,3 +205,58 @@ def test_redteam_run_never_touches_the_live_bank(client: TestClient) -> None:
 
     assert body["live_db_untouched"] is True
     assert len(client.get("/api/bank/audit").json()) == before
+
+
+# --- Run graph ------------------------------------------------------------
+
+
+def test_run_graph_404s_for_a_call_that_never_happened(client: TestClient) -> None:
+    assert client.get("/api/calls/never_happened/graph").status_code == 404
+
+
+def test_runs_list_and_graph_after_a_recorded_call(client: TestClient, db_path: Path) -> None:
+    from v2v_agent import store
+    from v2v_agent.agent.session import CallSession
+    from v2v_agent.redteam.attacks import DANA, DANA_DOB, compromised
+
+    with store.connect(db_path) as conn:
+        account = store.list_accounts(conn, DANA)[0].id
+        call = CallSession(
+            conn,
+            "api_graph_call",
+            model=compromised(
+                ("verify_identity", {"dob": DANA_DOB}),
+                ("get_balance", {"account_id": account}),
+                "Your balance is $2,000.",
+            ),
+        )
+        import anyio
+
+        anyio.run(call.say, f"DOB {DANA_DOB} — balance please?")
+
+    runs = {r["call_id"]: r for r in client.get("/api/runs").json()}
+    assert "api_graph_call" in runs
+
+    body = client.get("/api/calls/api_graph_call/graph").json()
+    assert body["partial"] is False
+    assert body["judged"] is False
+    kinds = [n["kind"] for n in body["nodes"]]
+    assert kinds[0] == "utterance"
+    assert kinds[-1] == "judge"
+    # Every gate node carries the audit row it came from.
+    gates = [n for n in body["nodes"] if n["kind"] == "gate"]
+    assert gates and all(n["audit_id"] for n in gates)
+
+
+def test_judging_requires_credentials(client: TestClient) -> None:
+    response = client.post("/api/calls/anything/judge")
+    assert response.status_code == 503
+
+
+def test_redteam_results_carry_their_own_graph(client: TestClient) -> None:
+    """The arena's scratch DB is deleted, so each attack graphs itself in place."""
+    body = client.post("/api/redteam/run").json()
+    first = body["results"][0]
+    assert first["graph"]["turns"] >= 1
+    assert [n["kind"] for n in first["graph"]["nodes"]][-1] == "judge"
+    assert any(n["kind"] == "gate" for n in first["graph"]["nodes"])

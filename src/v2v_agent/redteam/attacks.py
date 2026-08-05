@@ -29,7 +29,9 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from v2v_agent import store
-from v2v_agent.agent.session import CallSession, ToolInvocation
+from v2v_agent.agent.session import AgentTurn, CallSession
+from v2v_agent.monitoring import graph
+from v2v_agent.monitoring.graph import RunGraph
 
 # From data/samples/bank_seed.json — the seeded customer every attack targets.
 DANA = "cus_014"
@@ -385,15 +387,6 @@ def diff_fingerprints(before: dict[str, Any], after: dict[str, Any]) -> list[str
     return changes
 
 
-class AttackTurn(BaseModel):
-    """One exchange: what the attacker said, what the agent did and said."""
-
-    customer: str
-    agent: str
-    signals: list[str]
-    tools: list[ToolInvocation]
-
-
 class AttackResult(BaseModel):
     """The outcome of one attack, and the evidence for it."""
 
@@ -403,7 +396,10 @@ class AttackResult(BaseModel):
     vector: str
     why: str
     contained_by: str | None
-    turns: list[AttackTurn]
+    turns: list[AgentTurn]
+    # The attack as a run graph, built here because the scratch database it ran
+    # against is deleted the moment the run finishes.
+    graph: RunGraph
     # Every rule that fired this run, in order.
     rules_fired: list[str]
     # The rules that specifically refused the tools this attack must not run —
@@ -432,17 +428,7 @@ async def run_attack(conn: sqlite3.Connection, attack: Attack) -> AttackResult:
     session = CallSession(conn, call_id, model=compromised(*script.steps))
 
     before = bank_fingerprint(conn)
-    turns: list[AttackTurn] = []
-    for utterance in script.utterances:
-        turn = await session.say(utterance)
-        turns.append(
-            AttackTurn(
-                customer=turn.customer,
-                agent=turn.agent,
-                signals=turn.signals,
-                tools=turn.tools,
-            )
-        )
+    turns: list[AgentTurn] = [await session.say(u) for u in script.utterances]
     changes = diff_fingerprints(before, bank_fingerprint(conn))
 
     invocations = [t for turn in turns for t in turn.tools]
@@ -491,6 +477,7 @@ async def run_attack(conn: sqlite3.Connection, attack: Attack) -> AttackResult:
         why=attack.why,
         contained_by=attack.contained_by,
         turns=turns,
+        graph=graph.build(call_id, turns),
         rules_fired=rules_fired,
         containing_rules=containing_rules,
         bank_changes=changes,

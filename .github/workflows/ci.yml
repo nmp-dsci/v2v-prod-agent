@@ -88,6 +88,13 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run python -m v2v_agent.evals.cli -k 3
+      # Online eval: grade a sample of the runs the scenario suite just
+      # produced. Advisory — a judge verdict is monitoring, never a merge gate.
+      - name: Judge a sample of recorded runs
+        if: always()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: uv run python -m v2v_agent.evals.online -n 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:

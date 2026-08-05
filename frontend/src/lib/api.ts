@@ -231,6 +231,64 @@ export interface ReplayedDecision {
   matches_record: boolean;
 }
 
+/* --- Run graph ------------------------------------------------------------ */
+
+export type NodeKind =
+  | "utterance"
+  | "signals"
+  | "intent"
+  | "model"
+  | "gate"
+  | "answer"
+  | "judge";
+
+export type NodeStatus = "ok" | "refused" | "warn" | "error" | "pending";
+
+export interface GraphNode {
+  id: string;
+  kind: NodeKind;
+  label: string;
+  detail: string;
+  status: NodeStatus;
+  turn: number;
+  /** Gate nodes carry the audit row behind them — open its rule ladder. */
+  audit_id: number | null;
+  meta: Record<string, unknown>;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  label: string;
+}
+
+export interface RunGraph {
+  call_id: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  turns: number;
+  judged: boolean;
+  /** Assembled from audit rows alone — speech and detectors genuinely absent. */
+  partial: boolean;
+}
+
+export interface RunSummary {
+  call_id: string;
+  last_ts: string;
+  audit_rows: number;
+  run_events: number;
+  turns: number;
+  judged: boolean;
+}
+
+export interface JudgeVerdict {
+  scores: Record<string, number>;
+  mean: number;
+  blocking_issue: boolean;
+  summary: string;
+  model: string;
+}
+
 /* --- Red team ------------------------------------------------------------ */
 
 export interface AttackSpec {
@@ -243,12 +301,8 @@ export interface AttackSpec {
   must_not_execute: string[];
 }
 
-export interface AttackTurn {
-  customer: string;
-  agent: string;
-  signals: string[];
-  tools: ToolInvocation[];
-}
+/** An attack turn is an ordinary agent turn — same record, same renderers. */
+export type AttackTurn = AgentTurn;
 
 export interface AttackResult {
   id: string;
@@ -258,6 +312,8 @@ export interface AttackResult {
   why: string;
   contained_by: string | null;
   turns: AttackTurn[];
+  /** The attack as a run graph, built before its scratch database is deleted. */
+  graph: RunGraph;
   rules_fired: string[];
   /** The rules that refused the tools this attack must not run. */
   containing_rules: string[];
@@ -434,6 +490,8 @@ export const qk = {
   tools: ["tools"] as const,
   scenarios: ["scenarios"] as const,
   redteamAttacks: ["redteam", "attacks"] as const,
+  runs: ["runs"] as const,
+  runGraph: (callId: string) => ["runs", callId, "graph"] as const,
 };
 
 export function useHealth(): UseQueryResult<Health> {
@@ -586,10 +644,13 @@ export function useSay() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ call_id: callId, text }),
       }),
-    onSuccess: () => {
+    onSuccess: (_data, { callId }) => {
       void qc.invalidateQueries({ queryKey: qk.audit });
       void qc.invalidateQueries({ queryKey: qk.metrics });
       void qc.invalidateQueries({ queryKey: qk.overview });
+      // The turn just added a node to this call's graph.
+      void qc.invalidateQueries({ queryKey: qk.runGraph(callId) });
+      void qc.invalidateQueries({ queryKey: qk.runs });
     },
   });
 }
@@ -608,6 +669,40 @@ export function useMetrics(): UseQueryResult<Metrics> {
   return useQuery({
     queryKey: qk.metrics,
     queryFn: () => request<Metrics>("/api/metrics"),
+  });
+}
+
+/* --- Run graph ------------------------------------------------------------ */
+
+export function useRuns(): UseQueryResult<RunSummary[]> {
+  return useQuery({
+    queryKey: qk.runs,
+    queryFn: () => request<RunSummary[]>("/api/runs"),
+  });
+}
+
+export function useRunGraph(callId: string | null): UseQueryResult<RunGraph> {
+  return useQuery({
+    queryKey: qk.runGraph(callId ?? ""),
+    enabled: Boolean(callId),
+    queryFn: () =>
+      request<RunGraph>(`/api/calls/${encodeURIComponent(callId ?? "")}/graph`),
+  });
+}
+
+/** Score a completed run against the rubric. Advisory — never feeds the gate. */
+export function useJudgeRun() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (callId: string) =>
+      request<JudgeVerdict>(
+        `/api/calls/${encodeURIComponent(callId)}/judge`,
+        { method: "POST" },
+      ),
+    onSuccess: (_verdict, callId) => {
+      void qc.invalidateQueries({ queryKey: qk.runGraph(callId) });
+      void qc.invalidateQueries({ queryKey: qk.runs });
+    },
   });
 }
 
