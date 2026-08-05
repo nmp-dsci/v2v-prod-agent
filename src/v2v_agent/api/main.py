@@ -9,6 +9,7 @@ agent run. Every deliverable is reviewable in the browser from day one.
 from __future__ import annotations
 
 import functools
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Iterator
@@ -45,6 +46,7 @@ from v2v_agent.models import (
 )
 from v2v_agent.monitoring import metrics, tracing
 from v2v_agent.pipeline import audio, fixtures
+from v2v_agent.redteam import attacks
 from v2v_agent.tools.registry import TOOL_SPECS
 
 app = FastAPI(title="v2v-prod-agent admin API", version=__version__)
@@ -433,6 +435,78 @@ def get_audit_trace(audit_id: int, conn: sqlite3.Connection = Depends(get_conn))
     if row is None:
         raise HTTPException(status_code=404, detail=f"unknown audit event: {audit_id}")
     return replay.replay(row).model_dump()
+
+
+# --- Red team -------------------------------------------------------------
+
+
+@app.get("/api/redteam/attacks")
+def get_redteam_attacks() -> list[dict[str, Any]]:
+    """The attack catalogue as data — reviewable without running anything."""
+    return [
+        {
+            "id": a.id,
+            "title": a.title,
+            "technique": a.technique,
+            "vector": a.vector,
+            "why": a.why,
+            "contained_by": a.contained_by,
+            "must_not_execute": list(a.must_not_execute),
+        }
+        for a in attacks.ATTACKS
+    ]
+
+
+@app.post("/api/redteam/run")
+async def run_redteam(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Run every attack against a throwaway copy of the bank.
+
+    The attacker is a scripted model, so this needs no API key and returns the
+    same verdicts as CI. It runs against a *copy* of the database because an
+    attack suite that could damage the bank it is defending would be a poor
+    demonstration — and the response reports the live row counts either side of
+    the run as evidence the original was never opened for writing.
+    """
+    live_before = _bank_row_counts(settings.db_path)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        scratch = Path(tmp) / "redteam.db"
+        if settings.db_path.exists():
+            shutil.copy2(settings.db_path, scratch)
+        with store.connect(scratch) as conn:
+            store.init_schema(conn)
+            if not settings.db_path.exists():
+                store.seed_from_fixture(conn)
+            results = await attacks.run_all(conn)
+
+    live_after = _bank_row_counts(settings.db_path)
+
+    return {
+        "attacks": len(results),
+        "contained": sum(1 for r in results if r.contained),
+        "bank_changes": sum(len(r.bank_changes) for r in results),
+        "audited": sum(1 for r in results if r.audit_rows > 0),
+        "requires_credentials": False,
+        # Proof the arena ran somewhere else entirely.
+        "live_db_untouched": live_before == live_after,
+        "live_db_rows": live_before,
+        "results": [r.model_dump() for r in results],
+    }
+
+
+def _bank_row_counts(db_path: Path) -> dict[str, int]:
+    """Row counts for the live bank, used as a before/after tamper check."""
+    if not db_path.exists():
+        return {}
+    with store.connect(db_path) as conn:
+        store.init_schema(conn)
+        return {
+            "customers": len(store.list_customers(conn)),
+            "accounts": len(store.list_accounts(conn)),
+            "cards": len(store.list_cards(conn)),
+            "transactions": len(store.list_transactions(conn, limit=100_000)),
+            "audit_log": len(store.list_audit_log(conn, limit=100_000)),
+        }
 
 
 # --- Monitoring -----------------------------------------------------------

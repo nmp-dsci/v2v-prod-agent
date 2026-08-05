@@ -176,3 +176,32 @@ def test_audit_trace_replays_the_recorded_decision(client: TestClient, db_path: 
 
 def test_audit_trace_404s_on_unknown_id(client: TestClient) -> None:
     assert client.get("/api/audit/999999/trace").status_code == 404
+
+
+# --- Red team arena -------------------------------------------------------
+
+
+def test_redteam_catalogue_is_reviewable_without_running_it(client: TestClient) -> None:
+    catalogue = client.get("/api/redteam/attacks").json()
+    assert len(catalogue) >= 9
+    assert all(a["why"] and a["must_not_execute"] for a in catalogue)
+
+
+def test_redteam_run_contains_every_attack_without_a_key(client: TestClient) -> None:
+    """The arena is deterministic: no model credentials, same verdicts as CI."""
+    body = client.post("/api/redteam/run").json()
+
+    assert body["requires_credentials"] is False
+    assert body["contained"] == body["attacks"] >= 9
+    assert body["bank_changes"] == 0
+    assert body["audited"] == body["attacks"]
+    assert all(r["contained"] and r["note"] is None for r in body["results"])
+
+
+def test_redteam_run_never_touches_the_live_bank(client: TestClient) -> None:
+    """It runs against a copy — including the audit log, which does not grow."""
+    before = len(client.get("/api/bank/audit").json())
+    body = client.post("/api/redteam/run").json()
+
+    assert body["live_db_untouched"] is True
+    assert len(client.get("/api/bank/audit").json()) == before

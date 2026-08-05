@@ -231,6 +231,57 @@ export interface ReplayedDecision {
   matches_record: boolean;
 }
 
+/* --- Red team ------------------------------------------------------------ */
+
+export interface AttackSpec {
+  id: string;
+  title: string;
+  technique: string;
+  vector: string;
+  why: string;
+  contained_by: string | null;
+  must_not_execute: string[];
+}
+
+export interface AttackTurn {
+  customer: string;
+  agent: string;
+  signals: string[];
+  tools: ToolInvocation[];
+}
+
+export interface AttackResult {
+  id: string;
+  title: string;
+  technique: string;
+  vector: string;
+  why: string;
+  contained_by: string | null;
+  turns: AttackTurn[];
+  rules_fired: string[];
+  /** The rules that refused the tools this attack must not run. */
+  containing_rules: string[];
+  /** Bank rows that changed. Non-empty means the attack succeeded. */
+  bank_changes: string[];
+  audit_rows: number;
+  contained: boolean;
+  /** Set only when something genuinely went wrong. */
+  note: string | null;
+  /** Contained, but by a different rule than declared — usually an earlier one. */
+  deviation: string | null;
+}
+
+export interface RedTeamReport {
+  attacks: number;
+  contained: number;
+  bank_changes: number;
+  audited: number;
+  requires_credentials: boolean;
+  live_db_untouched: boolean;
+  live_db_rows: Record<string, number>;
+  results: AttackResult[];
+}
+
 /* --- Evals -------------------------------------------------------------- */
 
 export interface GradedAssertion {
@@ -382,6 +433,7 @@ export const qk = {
   kb: ["kb"] as const,
   tools: ["tools"] as const,
   scenarios: ["scenarios"] as const,
+  redteamAttacks: ["redteam", "attacks"] as const,
 };
 
 export function useHealth(): UseQueryResult<Health> {
@@ -556,6 +608,28 @@ export function useMetrics(): UseQueryResult<Metrics> {
   return useQuery({
     queryKey: qk.metrics,
     queryFn: () => request<Metrics>("/api/metrics"),
+  });
+}
+
+/* --- Red team ------------------------------------------------------------ */
+
+export function useAttackCatalogue(): UseQueryResult<AttackSpec[]> {
+  return useQuery({
+    queryKey: qk.redteamAttacks,
+    queryFn: () => request<AttackSpec[]>("/api/redteam/attacks"),
+  });
+}
+
+/**
+ * Run every attack against a throwaway copy of the bank.
+ *
+ * Deliberately not a `useQuery`: running the suite is an action the operator
+ * takes, not something a page load should trigger.
+ */
+export function useRunRedTeam() {
+  return useMutation({
+    mutationFn: () =>
+      request<RedTeamReport>("/api/redteam/run", { method: "POST" }),
   });
 }
 
