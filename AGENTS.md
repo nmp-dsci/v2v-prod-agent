@@ -26,6 +26,7 @@ and the bank is fictional throughout. Every component maps to a capability area:
 | Docker | `docker-compose.yml` — app + Langfuse monitoring stack |
 | Cloud architecture | Deployment target documented in `docs/`; AWS-shaped (Connect-style) reference architecture |
 | Monitoring | OTel traces → Langfuse; nightly LLM-judge sampling of production traces |
+| Observability console | Gate X-Ray (`guardrails/replay.py`), run graph (`monitoring/graph.py`), red-team arena (`redteam/attacks.py`), self-verifying architecture atlas (`architecture.py`) — all rendered live in `frontend/` |
 
 ## Industry grounding (from research, July 2026)
 
@@ -59,6 +60,12 @@ and the bank is fictional throughout. Every component maps to a capability area:
    scenario evals (LLM user simulator → final-DB-state checks, pass^k) and LLM-judged
    transcript rubrics run on schedule; red-team suite (prompt injection, social
    engineering → unauthorized action) must stay green.
+6. **The verdict and its explanation are one walk, not two.** `evaluate()` delegates to
+   `evaluate_traced()`, so the rule ladder the console renders is the same pass that
+   produced the decision — there is no second implementation that could drift from it.
+7. **A judge can watch, never decide.** The advisory LLM judge on the run graph is
+   structurally an edge in and never an edge out: it grades an answer after the fact
+   and cannot feed back into the guardrail gate.
 
 ## Datasets
 
@@ -143,12 +150,30 @@ These are the choices a reviewer is most likely to question.
 - **Model artefacts are not committed.** The 10 MB classifier is gitignored; the
   256 KB training sample is committed, so training is reproducible without a binary
   in git. The agent degrades gracefully when no model is present.
+- **The red-team catalogue is one module, not two.** `redteam/attacks.py` is the
+  single source of truth for the scripted attacks; CI (`make redteam`) and the
+  console's arena page run the exact same list, so a passing CI run and a green
+  arena can never disagree.
+- **A discrepancy is reported, not hidden.** Each attack declares the rule it
+  expects to contain it; if a different rule fires first, the `deviation` field
+  says so instead of the test silently passing or failing on the wrong basis.
+- **Audit rows snapshot enough to replay exactly.** `authorization` now also
+  carries `escalated`, `pending_confirmation`, `resource_owner` and `amount_aud`,
+  so `guardrails/replay.py` can re-run any future decision through the real gate
+  and get the identical verdict. Rows written before this snapshot replay
+  best-effort and are flagged `reconstructed=True` rather than asserted as exact.
+- **The architecture atlas checks, it does not assert.** Each component names its
+  own source and test paths; the API verifies those files exist rather than
+  trusting the claim, so a moved or deleted file reports as missing instead of
+  describing code that is no longer there.
 
 ## Not verified
 
 Built without an `ANTHROPIC_API_KEY` in the environment. The scenario evals
-(`make evals`), the promptfoo red team (`make redteam`), and the live-call path have
-never executed against a real model. Every deterministic gate — 217 tests covering
-the guardrail policy, the executor, the red-team suite, RAG, the classifier, the
-voice layer and the metrics — passes. The Kokoro batch pipeline has been run for
-real and its output is committed.
+(`make evals`), the online judge (`make judge`), the promptfoo probes against the
+live model (`make redteam-live`), and the live-call path have never executed
+against a real model. Every deterministic gate — the guardrail policy and its
+trace, the executor, decision replay, the scripted red-team suite (`make
+redteam`), the run graph, RAG, the classifier, the voice layer and the metrics —
+passes the full test suite. The Kokoro batch pipeline has been run for real and
+its output is committed.
