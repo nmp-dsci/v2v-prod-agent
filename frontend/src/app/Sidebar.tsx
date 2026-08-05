@@ -5,6 +5,7 @@ import {
   FlaskConical,
   LayoutDashboard,
   MessagesSquare,
+  Network,
   PhoneCall,
   ScanSearch,
   ScrollText,
@@ -38,6 +39,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
       { to: "/xray", label: "Gate X-Ray", icon: ScanSearch },
       { to: "/runs", label: "Run graph", icon: Workflow },
       { to: "/redteam", label: "Red team", icon: Swords },
+      { to: "/architecture", label: "Architecture", icon: Network },
     ],
   },
   {

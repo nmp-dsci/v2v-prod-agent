@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Sidebar } from "@/app/Sidebar";
 import { ActionMatrixPage } from "@/pages/ActionMatrixPage";
+import { ArchitecturePage } from "@/pages/ArchitecturePage";
 import { AuditPage } from "@/pages/AuditPage";
 import { BankPage } from "@/pages/BankPage";
 import { CallPage } from "@/pages/CallPage";
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/xray" element={<XRayPage />} />
           <Route path="/runs" element={<RunsPage />} />
           <Route path="/redteam" element={<RedTeamPage />} />
+          <Route path="/architecture" element={<ArchitecturePage />} />
           <Route path="/bank" element={<BankPage />} />
           <Route path="/transcripts" element={<TranscriptsPage />} />
           <Route path="/kb" element={<KbPage />} />

@@ -83,7 +83,7 @@ make install                 # uv sync + npm install
 cp .env.example .env         # add ANTHROPIC_API_KEY
 make api                     # seeds data/bank.db, serves the admin API on :8000
 make web                     # admin console on :5240 (second terminal)
-make check                   # lint + typecheck + 217 tests
+make check                   # lint + typecheck + the full test suite
 ```
 
 Everything except taking a live call works **without an API key** — including
@@ -93,9 +93,11 @@ safety argument is testable with no model at all.
 Optional, in rough order of usefulness:
 
 ```bash
+make redteam                 # the scripted attack suite — free, no key needed
 make train-intent            # intent classifier (~30s, needs the `ml` extra)
 make evals K=3               # scenario suite at pass^3 (needs a key; costs money)
-make redteam                 # promptfoo probes against the live model
+make judge N=10              # judge a sample of recorded runs (needs a key)
+make redteam-live            # promptfoo probes against the live model (costs money)
 make audio                   # re-render call recordings (needs the `voice` extra)
 make voice                   # real-time voice loop on your microphone
 docker compose up -d         # app; add --profile monitoring for Langfuse
@@ -112,14 +114,22 @@ The admin console is the review surface for every deliverable in the project:
 
 | Page | What you can review there |
 |---|---|
-| **Live call** | Talk to the agent and watch each tool request with the gate's verdict and the rule id that produced it |
+| **Live call** | Talk to the agent; each tool request shows the gate's verdict, and expands to the full rule ladder behind it |
+| **Gate X-Ray** | Type any utterance, set the call context, and watch all nine rules evaluate in order — or replay any recorded decision |
+| **Run graph** | Every run as one picture: speech, detectors, model, gate decisions, answer, and an advisory judge |
+| **Red team** | Run the attack suite in the app against a copy of the bank, and read each attack turn by turn |
+| **Architecture** | Everything built, with its source, its tests, and a link to where it runs |
 | **Bank DB** | The mock core-banking store the tools act on |
 | **Transcripts** | Labelled calls, playable turn by turn as two-speaker audio |
 | **Knowledge base** | The documents RAG retrieves from |
 | **Action matrix** | The permissible-action matrix, as data |
 | **Simulator** | Scenario runs at pass^k, graded on final database state |
-| **Audit log** | Every tool request, its authorization, decision and outcome |
+| **Audit log** | Every tool request, its authorization, decision and outcome — each row replays through the gate |
 | **Monitoring** | Containment, escalation and gate-block rates, plus alerts |
+
+Four of those work with **no API key at all**: the X-Ray, the red-team arena,
+the audit replay and the architecture atlas are all driven by the deterministic
+layer. That is the point — the safety argument is inspectable without a model.
 
 ## Project structure
 
@@ -147,11 +157,15 @@ Reviewing this as a portfolio piece? Three files carry the argument:
 
 1. **`src/v2v_agent/guardrails/gate.py`** — the deterministic policy layer. Pure
    function, ordered rules, every outcome named. This is the design.
-2. **`tests/test_redteam.py`** — the same argument as executable proof. It drives
-   the loop with a model that is *already fully compromised* and shows the bank
-   does not move.
+2. **`src/v2v_agent/redteam/attacks.py`** — the same argument as executable
+   proof. It drives the loop with a model that is *already fully compromised*
+   and grades each attack on whether a single value in the bank moved. Run it
+   with `make redteam`, or watch it in the console's Red team page.
 3. **`src/v2v_agent/tools/executor.py`** — the single chokepoint where gate,
    tool and audit meet, and where a denied action still gets written down.
+
+Or just open the console and click **Architecture** — it lists every component
+with its source, its tests, and a link to the page where you can watch it work.
 
 ## Status
 
@@ -167,9 +181,11 @@ All six phases are built.
 | 5 | Transcript→audio batch pipeline; real-time voice loop | done |
 | 6 | OTel tracing, metrics, alerts, Docker, deploy docs | done |
 
-**Not verified by the author:** the scenario evals and the live call path have
-never been run against a real model — this repository was built without an
-`ANTHROPIC_API_KEY` in the environment. Everything deterministic (217 tests,
-covering the gate, the executor, the red-team suite, RAG, the classifier, the
-voice layer and the metrics) passes. See `docs/architecture.md` for what
-deployment would change.
+**Not verified by the author:** the scenario evals, the LLM judge and the live
+call path have never been run against a real model — this repository was built
+without an `ANTHROPIC_API_KEY` in the environment. Everything deterministic
+(the gate and its trace, the executor, decision replay, the red-team suite, the
+run graph, RAG, the classifier, the voice layer and the metrics) passes. The
+console's Architecture page reports exactly this for whatever checkout it is
+running in, rather than leaving you to find out by clicking. See
+`docs/architecture.md` for what deployment would change.

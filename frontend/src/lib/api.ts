@@ -231,6 +231,53 @@ export interface ReplayedDecision {
   matches_record: boolean;
 }
 
+/* --- Architecture --------------------------------------------------------- */
+
+export interface Phase {
+  number: number;
+  title: string;
+  covers: string;
+}
+
+export interface ArchComponent {
+  id: string;
+  name: string;
+  phase: number;
+  summary: string;
+  paths: string[];
+  tests: string[];
+  console: string | null;
+  console_label: string | null;
+  /** False when a declared source path no longer exists — the map self-checks. */
+  code_present: boolean;
+  tests_present: boolean;
+  lines: number;
+}
+
+export interface FlowNode {
+  id: string;
+  label: string;
+  component: string;
+  layer: string;
+}
+
+export interface Architecture {
+  phases: Phase[];
+  components: ArchComponent[];
+  flow: { nodes: FlowNode[]; edges: GraphEdge[] };
+  environment: {
+    db_seeded: boolean;
+    db_path: string;
+    intent_model_trained: boolean;
+    call_audio_rendered: boolean;
+    llm_credentials: boolean;
+    extras: Record<string, boolean>;
+    /** What each missing piece actually costs, stated plainly. */
+    limits: string[];
+  };
+  totals: { components: number; lines: number; verified: number };
+}
+
 /* --- Run graph ------------------------------------------------------------ */
 
 export type NodeKind =
@@ -492,6 +539,7 @@ export const qk = {
   redteamAttacks: ["redteam", "attacks"] as const,
   runs: ["runs"] as const,
   runGraph: (callId: string) => ["runs", callId, "graph"] as const,
+  architecture: ["architecture"] as const,
 };
 
 export function useHealth(): UseQueryResult<Health> {
@@ -669,6 +717,15 @@ export function useMetrics(): UseQueryResult<Metrics> {
   return useQuery({
     queryKey: qk.metrics,
     queryFn: () => request<Metrics>("/api/metrics"),
+  });
+}
+
+/* --- Architecture --------------------------------------------------------- */
+
+export function useArchitecture(): UseQueryResult<Architecture> {
+  return useQuery({
+    queryKey: qk.architecture,
+    queryFn: () => request<Architecture>("/api/architecture"),
   });
 }
 

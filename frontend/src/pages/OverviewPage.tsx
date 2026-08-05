@@ -1,19 +1,27 @@
 import {
   AudioLines,
   BookOpen,
-  CircleCheck,
   CircleDashed,
   CreditCard,
   FlaskConical,
   MessagesSquare,
+  Network,
   Receipt,
   ScrollText,
   ShieldCheck,
+  Swords,
   Users,
   Wallet,
+  Workflow,
 } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
-import { useHealth, useOverview, type Overview } from "@/lib/api";
+import { Link } from "react-router-dom";
+import {
+  useArchitecture,
+  useHealth,
+  useOverview,
+  type Overview,
+} from "@/lib/api";
 import { formatNumber } from "@/lib/utils";
 import { Badge } from "@/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/ui/Card";
@@ -37,23 +45,49 @@ const STATS: {
   { key: "audit_events", label: "Audit events", icon: ScrollText },
 ];
 
-const DONE = [
-  "Repo scaffold, uv toolchain, ruff + mypy strict, pytest",
-  "Mock core-banking schema (customers, accounts, cards, transactions, audit) on SQLite",
-  "Deterministic fixture seed + reseed endpoint",
-  "Synthesized knowledge-base docs and labelled call transcripts",
-  "Permissible-action matrix declared as typed tool specs",
-  "Eval scenario packs in the tau2-bench shape",
-  "FastAPI admin API + this review console",
-];
-
-const NEXT = [
-  ["Phase 1", "Text agent core: tool loop, bank tools, guardrail gate v1, escalation"],
-  ["Phase 2", "RAG: KB ingestion, retrieval, search_kb tool, grounding checks"],
-  ["Phase 3", "Intent classifier + out-of-scope detector feeding gate confidence"],
-  ["Phase 4", "Offline evals: user simulator, final-state graders, pass^k, red team"],
-  ["Phase 5", "Voice: transcript→audio pipeline, then the realtime STT/TTS loop"],
-  ["Phase 6", "Online: OTel → Langfuse, nightly judge sampling, dashboards, Docker"],
+/** Where to go to watch each capability actually work. */
+const INVENTORY: {
+  to: string;
+  title: string;
+  blurb: string;
+  icon: ComponentType<{ className?: string }>;
+}[] = [
+  {
+    to: "/xray",
+    title: "Guardrail gate",
+    blurb: "Nine ordered rules — run any query through them, rung by rung",
+    icon: ShieldCheck,
+  },
+  {
+    to: "/runs",
+    title: "Run graph",
+    blurb: "Every run as one picture: detectors, model, gate, answer, judge",
+    icon: Workflow,
+  },
+  {
+    to: "/redteam",
+    title: "Red team",
+    blurb: "Attacks driven by an already-compromised model — no API key needed",
+    icon: Swords,
+  },
+  {
+    to: "/simulator",
+    title: "Scenario evals",
+    blurb: "Graded on final database state at pass^k",
+    icon: FlaskConical,
+  },
+  {
+    to: "/audit",
+    title: "Audit log",
+    blurb: "Every request, its authorization, decision and outcome",
+    icon: ScrollText,
+  },
+  {
+    to: "/architecture",
+    title: "Architecture",
+    blurb: "Everything built, with its code, tests, and where to see it run",
+    icon: Network,
+  },
 ];
 
 function StatCard({
@@ -131,13 +165,20 @@ function HealthPanel() {
 
 export function OverviewPage() {
   const { data, isPending, isError, error } = useOverview();
+  const arch = useArchitecture();
 
   return (
     <>
       <PageHeader
         title="Overview"
-        description="Phase 0 review console for the voice-to-voice banking agent. Everything below is data the agent will act on in Phase 1 — the mock core-banking database, the synthesized knowledge base and call transcripts, and the permissible-action matrix the guardrail gate enforces."
-        action={<Badge variant="accent">Phase 0 · data foundation</Badge>}
+        description="Review console for the voice-to-voice banking agent. Every deliverable is inspectable here: the mock core-banking database the tools act on, the guardrail gate that authorizes them, the runs the agent has taken, and the adversarial suite that proves the bank does not move."
+        action={
+          <Badge variant="accent">
+            {arch.data
+              ? `${arch.data.phases.length} phases · ${arch.data.totals.components} components`
+              : "agent ops"}
+          </Badge>
+        }
       />
 
       <Card className="mb-4">
@@ -174,47 +215,40 @@ export function OverviewPage() {
 
         <Card>
           <CardHeader
-            title="Build status"
-            subtitle="What Phase 0 delivers, and what comes next"
+            title="What's built"
+            subtitle={
+              arch.data
+                ? `${arch.data.totals.verified}/${arch.data.totals.components} components verified against their own source and tests`
+                : "Every capability, and where to watch it work"
+            }
           />
-          <CardBody className="space-y-4">
-            <div>
-              <div className="mb-2 text-[11px] font-semibold tracking-wider text-good uppercase">
-                Shipped
+          <CardBody className="space-y-2">
+            {INVENTORY.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex items-start gap-2.5 rounded-md border border-border bg-panel-2 px-2.5 py-2 transition-colors hover:border-border-2 hover:bg-panel-3"
+              >
+                <item.icon className="mt-0.5 size-3.5 shrink-0 text-muted" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-text">
+                    {item.title}
+                  </span>
+                  <span className="block text-[11.5px] leading-snug text-faint">
+                    {item.blurb}
+                  </span>
+                </span>
+              </Link>
+            ))}
+            {arch.data?.environment.limits.map((limit) => (
+              <div
+                key={limit}
+                className="flex gap-2 pt-1 text-[11.5px] leading-snug text-muted"
+              >
+                <CircleDashed className="mt-0.5 size-3.5 shrink-0 text-warn" />
+                {limit}
               </div>
-              <ul className="space-y-1.5">
-                {DONE.map((item) => (
-                  <li
-                    key={item}
-                    className="flex gap-2 text-[13px] leading-snug text-text"
-                  >
-                    <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-good" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <div className="mb-2 text-[11px] font-semibold tracking-wider text-faint uppercase">
-                Next
-              </div>
-              <ul className="space-y-1.5">
-                {NEXT.map(([phase, item]) => (
-                  <li
-                    key={phase}
-                    className="flex gap-2 text-[13px] leading-snug text-muted"
-                  >
-                    <CircleDashed className="mt-0.5 size-3.5 shrink-0 text-faint" />
-                    <span>
-                      <span className="font-mono text-xs text-text">
-                        {phase}
-                      </span>{" "}
-                      — {item}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            ))}
           </CardBody>
         </Card>
       </div>

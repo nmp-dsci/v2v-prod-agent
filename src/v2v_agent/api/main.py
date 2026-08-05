@@ -21,7 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from v2v_agent import __version__, store
+from v2v_agent import __version__, architecture, store
 from v2v_agent.agent.session import CallSession
 from v2v_agent.config import Settings, load_settings
 from v2v_agent.evals import online
@@ -436,6 +436,21 @@ def get_audit_trace(audit_id: int, conn: sqlite3.Connection = Depends(get_conn))
     if row is None:
         raise HTTPException(status_code=404, detail=f"unknown audit event: {audit_id}")
     return replay.replay(row).model_dump()
+
+
+# --- Architecture ---------------------------------------------------------
+
+
+@app.get("/api/architecture")
+def get_architecture(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """What is built, how it is proven, and what works in this checkout.
+
+    Self-verifying: every component declares the files it consists of and the
+    tests covering it, and this checks they are actually there. A component
+    whose paths have moved reports as missing rather than describing code that
+    no longer exists.
+    """
+    return architecture.snapshot(settings)
 
 
 # --- Run graph ------------------------------------------------------------

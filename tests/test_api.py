@@ -260,3 +260,70 @@ def test_redteam_results_carry_their_own_graph(client: TestClient) -> None:
     assert first["graph"]["turns"] >= 1
     assert [n["kind"] for n in first["graph"]["nodes"]][-1] == "judge"
     assert any(n["kind"] == "gate" for n in first["graph"]["nodes"])
+
+
+# --- Architecture ---------------------------------------------------------
+
+
+def test_architecture_map_is_self_verifying(client: TestClient) -> None:
+    """Every component names real files and a real test suite, or says it does not.
+
+    This is the test that keeps the architecture page honest: rename a module
+    without updating the map and the claim fails here, rather than sitting in
+    the console describing code that no longer exists.
+    """
+    body = client.get("/api/architecture").json()
+
+    assert body["totals"]["components"] >= 14
+    missing_code = [c["id"] for c in body["components"] if not c["code_present"]]
+    missing_tests = [c["id"] for c in body["components"] if not c["tests_present"]]
+    assert missing_code == [], f"declared paths do not exist: {missing_code}"
+    assert missing_tests == [], f"declared test suites do not exist: {missing_tests}"
+    assert body["totals"]["verified"] == body["totals"]["components"]
+
+
+def test_architecture_flow_is_a_connected_graph(client: TestClient) -> None:
+    body = client.get("/api/architecture").json()
+    node_ids = {n["id"] for n in body["flow"]["nodes"]}
+    component_ids = {c["id"] for c in body["components"]}
+
+    for edge in body["flow"]["edges"]:
+        assert edge["source"] in node_ids
+        assert edge["target"] in node_ids
+    # Every node on the runtime map points at a component you can go and read.
+    for node in body["flow"]["nodes"]:
+        assert node["component"] in component_ids
+
+
+def test_architecture_reports_this_checkouts_limits(client: TestClient) -> None:
+    """A checkout with no key says what it cannot do, rather than looking complete."""
+    body = client.get("/api/architecture").json()
+    environment = body["environment"]
+
+    assert environment["llm_credentials"] is False
+    assert any("ANTHROPIC_API_KEY" in limit for limit in environment["limits"])
+    assert environment["db_seeded"] is True
+
+
+def test_every_console_link_on_the_map_is_a_real_route(client: TestClient) -> None:
+    """The "see it in action" links have to go somewhere the console serves.
+
+    Routes are read out of the router itself rather than restated here, so
+    deleting a page and leaving the architecture map pointing at it is a test
+    failure instead of a dead link an operator finds by clicking.
+    """
+    import re
+
+    from v2v_agent.config import REPO_ROOT
+
+    router = (REPO_ROOT / "frontend/src/app/App.tsx").read_text(encoding="utf-8")
+    routes = set(re.findall(r'<Route\s+path="([^"]+)"', router))
+    assert len(routes) > 5, "could not read the console's routes"
+
+    body = client.get("/api/architecture").json()
+    for component in body["components"]:
+        if component["console"] is not None:
+            assert component["console"] in routes, (
+                f"{component['id']} links to {component['console']}, which the console "
+                f"does not serve"
+            )
