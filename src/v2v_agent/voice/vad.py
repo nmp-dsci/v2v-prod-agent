@@ -47,8 +47,8 @@ class VoiceActivityDetector:
         if self._model is None:
             import torch
 
-            # torch.hub.load is untyped; torch is an optional dependency here.
-            model, _ = torch.hub.load(  # type: ignore[no-untyped-call]
+            # torch is an optional dependency here; its stubs are unavailable in CI.
+            model, _ = torch.hub.load(
                 repo_or_dir="snakers4/silero-vad", model="silero_vad", trust_repo=True
             )
             self._model = model

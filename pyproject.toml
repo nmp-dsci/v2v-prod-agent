@@ -86,6 +86,7 @@ module = [
     "sounddevice.*",
     "torch.*",
     "opentelemetry.*",
+    "numpy.*",
 ]
 ignore_missing_imports = true
 
