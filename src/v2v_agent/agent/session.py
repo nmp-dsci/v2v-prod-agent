@@ -39,6 +39,8 @@ class ToolInvocation(BaseModel):
     decision: str
     rule: str
     outcome: str
+    # Audit row behind this decision; the console fetches its rule ladder with it.
+    audit_id: int | None = None
 
 
 class AgentTurn(BaseModel):
@@ -159,6 +161,7 @@ class CallSession:
                 decision=str(row["gate_decision"]),
                 rule=str(row["policy_rule"] or ""),
                 outcome=str(row["outcome"]),
+                audit_id=int(row["id"]),
             )
             for row in reversed(rows)
             if row["call_id"] == self.state.call_id and row["turn"] == self.state.turn

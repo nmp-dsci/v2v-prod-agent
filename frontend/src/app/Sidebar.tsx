@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   MessagesSquare,
   PhoneCall,
+  ScanSearch,
   ScrollText,
   ShieldCheck,
 } from "lucide-react";
@@ -28,6 +29,10 @@ const NAV: { section: string; items: NavItem[] }[] = [
       { to: "/", label: "Overview", icon: LayoutDashboard },
       { to: "/call", label: "Live call", icon: PhoneCall },
     ],
+  },
+  {
+    section: "Inspect",
+    items: [{ to: "/xray", label: "Gate X-Ray", icon: ScanSearch }],
   },
   {
     section: "Data",

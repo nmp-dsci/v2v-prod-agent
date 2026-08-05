@@ -9,6 +9,7 @@ import { MonitoringPage } from "@/pages/MonitoringPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { SimulatorPage } from "@/pages/SimulatorPage";
 import { TranscriptsPage } from "@/pages/TranscriptsPage";
+import { XRayPage } from "@/pages/XRayPage";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<OverviewPage />} />
           <Route path="/call" element={<CallPage />} />
+          <Route path="/xray" element={<XRayPage />} />
           <Route path="/bank" element={<BankPage />} />
           <Route path="/transcripts" element={<TranscriptsPage />} />
           <Route path="/kb" element={<KbPage />} />

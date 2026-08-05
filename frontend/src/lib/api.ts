@@ -72,13 +72,14 @@ export interface Transaction {
 }
 
 export interface AuditEvent {
-  id: number | string;
+  id: number;
   ts: string;
   call_id: string | null;
   turn: number | null;
   requested_action: string;
-  action_args: string | null;
-  authorization: string | null;
+  // Parsed JSON straight from the store — args are PII-redacted server-side.
+  action_args: Record<string, unknown> | null;
+  authorization: Record<string, unknown> | null;
   gate_decision: string;
   policy_rule: string | null;
   outcome: string | null;
@@ -133,6 +134,8 @@ export interface ToolInvocation {
   decision: GateDecision;
   rule: string;
   outcome: string;
+  /** Audit row behind this decision — fetch its rule ladder by this id. */
+  audit_id: number | null;
 }
 
 export type GateDecision =
@@ -157,6 +160,75 @@ export interface AgentTurn {
 export interface SayResponse {
   turn: AgentTurn;
   escalated: boolean;
+}
+
+/* --- Gate X-Ray ---------------------------------------------------------- */
+
+export type CheckResult = "passed" | "fired" | "not_reached";
+
+/** One rung of the gate's ladder: what a rule asked, saw, and concluded. */
+export interface RuleCheck {
+  rule: string;
+  question: string;
+  observed: string;
+  result: CheckResult;
+  decision: GateDecision | null;
+}
+
+export interface GateVerdict {
+  decision: GateDecision;
+  rule: string;
+  reason: string;
+  tool: string;
+}
+
+export interface GateTrace {
+  checks: RuleCheck[];
+  verdict: GateVerdict;
+}
+
+export interface InspectPayload {
+  utterance: string;
+  tool: string;
+  args: Record<string, unknown>;
+  amount_aud?: number | null;
+  auth_level: "none" | "verified" | "step_up";
+  escalated?: boolean;
+  confirmation?: "none" | "pending" | "acknowledged";
+  resource_owner?: "caller" | "other" | "unknown";
+}
+
+export interface IntentReading {
+  intent: string;
+  confidence: number;
+  runner_up: string;
+  runner_up_confidence: number;
+  floor: number;
+  out_of_scope: boolean;
+}
+
+export interface InspectResponse {
+  signals: string[];
+  /** null when no classifier artefact is trained in this checkout. */
+  intent: IntentReading | null;
+  trace: GateTrace;
+  audit_preview: {
+    requested_action: string;
+    gate_decision: string;
+    policy_rule: string;
+    outcome: string;
+  };
+}
+
+/** A recorded audit decision replayed through the pure gate. */
+export interface ReplayedDecision {
+  audit_id: number;
+  call_id: string;
+  turn: number;
+  tool: string;
+  trace: GateTrace;
+  reconstructed: boolean;
+  matches_record: boolean;
 }
 
 /* --- Evals -------------------------------------------------------------- */
@@ -484,5 +556,34 @@ export function useMetrics(): UseQueryResult<Metrics> {
   return useQuery({
     queryKey: qk.metrics,
     queryFn: () => request<Metrics>("/api/metrics"),
+  });
+}
+
+/* --- Gate X-Ray ---------------------------------------------------------- */
+
+/** Trace a hypothetical query through the production gate. Writes nothing. */
+export function useInspect() {
+  return useMutation({
+    mutationFn: (payload: InspectPayload) =>
+      request<InspectResponse>("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+/**
+ * The rule ladder behind a recorded audit decision. Cached forever: the gate is
+ * pure and the row is immutable, so a replay can never change.
+ */
+export function useAuditTrace(
+  auditId: number | null,
+): UseQueryResult<ReplayedDecision> {
+  return useQuery({
+    queryKey: ["audit", "trace", auditId],
+    enabled: auditId !== null,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: () => request<ReplayedDecision>(`/api/audit/${auditId}/trace`),
   });
 }

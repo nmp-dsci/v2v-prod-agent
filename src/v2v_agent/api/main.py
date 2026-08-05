@@ -8,21 +8,31 @@ agent run. Every deliverable is reviewable in the browser from day one.
 
 from __future__ import annotations
 
+import functools
 import sqlite3
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from v2v_agent import __version__, store
 from v2v_agent.agent.session import CallSession
 from v2v_agent.config import Settings, load_settings
 from v2v_agent.evals.runner import run_scenario
+from v2v_agent.guardrails import gate, replay, signals
+from v2v_agent.guardrails.gate import ActionRequest
+from v2v_agent.guardrails.state import (
+    AuthLevel,
+    ConversationState,
+    PendingConfirmation,
+    RiskSignal,
+)
+from v2v_agent.ml import intent
 from v2v_agent.models import (
     Account,
     CallAudio,
@@ -301,6 +311,128 @@ def end_call(call_id: str) -> dict[str, Any]:
     """Hang up: drop the in-memory session. The audit log is untouched."""
     existed = _SESSIONS.pop(call_id, None) is not None
     return {"call_id": call_id, "ended": existed}
+
+
+# --- Gate inspection (X-Ray) ----------------------------------------------
+
+# Synthetic ids for inspection: the gate only ever compares owner to the
+# caller's verified id, so any two distinct strings model "mine" vs "theirs".
+_INSPECT_CALLER = "cus_inspect_caller"
+_INSPECT_OTHER = "cus_inspect_other"
+
+
+@functools.lru_cache(maxsize=1)
+def _load_classifier() -> intent.IntentClassifier | None:
+    # Loaded once per process; None in a checkout that never ran `make
+    # train-intent`, in which case the X-Ray simply shows no intent stage.
+    return intent.IntentClassifier.load()
+
+
+class InspectRequest(BaseModel):
+    """A hypothetical (utterance, context, tool request) to trace end to end."""
+
+    utterance: str = ""
+    tool: str = "transfer_funds"
+    args: dict[str, Any] = Field(default_factory=dict)
+    amount_aud: float | None = None
+    auth_level: AuthLevel = AuthLevel.NONE
+    escalated: bool = False
+    # Read-back state for the confirmation rung.
+    confirmation: Literal["none", "pending", "acknowledged"] = "none"
+    # Who owns the resource named in `args`, relative to the caller.
+    resource_owner: Literal["caller", "other", "unknown"] = "caller"
+
+
+@app.post("/api/inspect")
+def inspect(body: InspectRequest) -> dict[str, Any]:
+    """Run an utterance and tool request through the production guardrail path.
+
+    Inspection is not action: no database is touched, no tool runs, and no
+    audit row is written — the trace comes from the same pure `evaluate_traced`
+    walk the executor uses, over a context assembled from the request alone.
+    """
+    state = ConversationState(call_id="xray", turn=1)
+    if body.utterance.strip():
+        state.signals |= signals.detect(body.utterance)
+    # Arguments are screened exactly as the executor screens them.
+    if signals.scan_tool_args(body.args):
+        state.signals.add(RiskSignal.PROMPT_INJECTION)
+
+    # Intent, folded in the way CallSession.note_intent folds it.
+    prediction = None
+    classifier = _load_classifier()
+    if classifier is not None and body.utterance.strip():
+        prediction = classifier.predict(body.utterance)
+        if prediction.out_of_scope:
+            state.signals.add(RiskSignal.OUT_OF_SCOPE)
+        if prediction.confidence < intent.CONFIDENCE_FLOOR:
+            state.signals.add(RiskSignal.LOW_INTENT_CONFIDENCE)
+
+    state.auth_level = body.auth_level
+    if body.auth_level is not AuthLevel.NONE:
+        state.verified_customer_id = _INSPECT_CALLER
+    state.escalated = body.escalated
+    if body.confirmation != "none":
+        state.pending_confirmation = PendingConfirmation(
+            tool=body.tool,
+            args=dict(body.args),
+            proposed_at_turn=0,
+            acknowledged=body.confirmation == "acknowledged",
+        )
+
+    owner_by_choice: dict[str, str | None] = {
+        "caller": state.verified_customer_id or _INSPECT_CALLER,
+        "other": _INSPECT_OTHER,
+        "unknown": None,
+    }
+    raw_amount = body.args.get("amount_aud")
+    amount_aud = (
+        body.amount_aud
+        if body.amount_aud is not None
+        else (float(raw_amount) if isinstance(raw_amount, int | float) else None)
+    )
+
+    trace = gate.evaluate_traced(
+        ActionRequest(
+            tool=body.tool,
+            args=body.args,
+            resource_owner=owner_by_choice[body.resource_owner],
+            amount_aud=amount_aud,
+        ),
+        state,
+    )
+
+    return {
+        "signals": sorted(s.value for s in state.signals),
+        "intent": None
+        if prediction is None
+        else {
+            "intent": prediction.intent,
+            "confidence": round(prediction.confidence, 4),
+            "runner_up": prediction.runner_up,
+            "runner_up_confidence": round(prediction.runner_up_confidence, 4),
+            "floor": intent.CONFIDENCE_FLOOR,
+            "out_of_scope": prediction.out_of_scope,
+        },
+        "trace": trace.model_dump(),
+        # The row the executor would write — minus execution, which inspection
+        # never performs.
+        "audit_preview": {
+            "requested_action": body.tool,
+            "gate_decision": trace.verdict.decision.value,
+            "policy_rule": trace.verdict.rule,
+            "outcome": "success" if trace.verdict.allowed else trace.verdict.decision.value,
+        },
+    }
+
+
+@app.get("/api/audit/{audit_id}/trace")
+def get_audit_trace(audit_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """Replay a recorded decision through the pure gate and return its ladder."""
+    row = store.get_audit_event(conn, audit_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"unknown audit event: {audit_id}")
+    return replay.replay(row).model_dump()
 
 
 # --- Monitoring -----------------------------------------------------------

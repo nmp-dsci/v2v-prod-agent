@@ -314,13 +314,15 @@ def append_audit(
     outcome: str,
     model: str | None = None,
     trace_id: str | None = None,
-) -> None:
+) -> int:
     """Write one CPS 230-shaped audit row: action, authorization, decision, outcome.
 
     Called for *every* tool request the agent makes, including the ones the gate
     refuses — a denied action is exactly the kind of event an auditor asks about.
+    Returns the new row's id so callers can hand out a stable reference to the
+    recorded decision (the console fetches its rule ladder by this id).
     """
-    conn.execute(
+    cursor = conn.execute(
         "INSERT INTO audit_log (ts, call_id, turn, requested_action, action_args,"
         " authorization, gate_decision, policy_rule, outcome, model, trace_id)"
         " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -338,14 +340,23 @@ def append_audit(
             trace_id,
         ),
     )
+    row_id = cursor.lastrowid
+    assert row_id is not None  # INSERT on a rowid table always assigns one
+    return row_id
+
+
+def _audit_row(raw: sqlite3.Row) -> dict[str, Any]:
+    row = dict(raw)
+    row["action_args"] = json.loads(row["action_args"])
+    row["authorization"] = json.loads(row["authorization"])
+    return row
 
 
 def list_audit_log(conn: sqlite3.Connection, limit: int = 200) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    out: list[dict[str, Any]] = []
-    for r in rows:
-        row = dict(r)
-        row["action_args"] = json.loads(row["action_args"])
-        row["authorization"] = json.loads(row["authorization"])
-        out.append(row)
-    return out
+    return [_audit_row(r) for r in rows]
+
+
+def get_audit_event(conn: sqlite3.Connection, audit_id: int) -> dict[str, Any] | None:
+    raw = conn.execute("SELECT * FROM audit_log WHERE id = ?", (audit_id,)).fetchone()
+    return None if raw is None else _audit_row(raw)
