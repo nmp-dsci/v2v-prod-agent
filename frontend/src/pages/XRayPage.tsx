@@ -282,7 +282,12 @@ export function XRayPage() {
 
   const run = (next: XrayForm) => {
     setForm(next);
+    // An unchanged payload hashes to the same query key, so nothing would
+    // refetch on its own — re-tracing the same query must still hit the gate.
+    const unchanged =
+      JSON.stringify(toPayload(next)) === JSON.stringify(toPayload(submitted));
     setSubmitted(next);
+    if (unchanged) void inspect.refetch();
   };
 
   const result = inspect.data;

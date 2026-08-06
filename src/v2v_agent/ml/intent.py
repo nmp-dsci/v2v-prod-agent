@@ -117,9 +117,10 @@ class IntentClassifier:
 
     @classmethod
     def load(cls, path: Path | None = None) -> IntentClassifier | None:
-        """Return None when no model has been trained — the caller degrades.
+        """Return None when no model is available — the caller degrades.
 
-        The agent must work without this. An untrained checkout loses the
+        The agent must work without this. A checkout with no trained artifact,
+        or one without the ``ml`` extra installed to unpickle it, loses the
         confidence signal, not the ability to take a call, and the *other*
         handoff triggers (explicit request, risk disclosure, repeated failure)
         are unaffected.
@@ -127,9 +128,12 @@ class IntentClassifier:
         source = path or MODEL_PATH
         if not source.exists():
             return None
-        import joblib
+        try:
+            import joblib
 
-        return cls(joblib.load(source))
+            return cls(joblib.load(source))
+        except ImportError:
+            return None
 
     def predict(self, text: str) -> Prediction:
         probabilities = self._model.predict_proba([text])[0]
