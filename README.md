@@ -130,6 +130,8 @@ The admin console is the review surface for every deliverable in the project:
 Four of those work with **no API key at all**: the X-Ray, the red-team arena,
 the audit replay and the architecture atlas are all driven by the deterministic
 layer. That is the point — the safety argument is inspectable without a model.
+They need no optional extras either: on a base `uv sync`, with no `ml` extra and
+no trained classifier, the X-Ray just omits the intent stage from the trace.
 
 ## Project structure
 

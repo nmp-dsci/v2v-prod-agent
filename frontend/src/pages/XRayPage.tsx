@@ -4,9 +4,10 @@
  *
  * Everything on this page is the real thing — `signals.py` screens the
  * utterance, `scan_tool_args` screens the arguments, the trained classifier
- * reads the intent, and the ladder comes from the same `evaluate_traced` walk
- * the executor runs. The only difference from a live call is that inspection
- * is not action: nothing executes and no audit row is written.
+ * reads the intent where one is installed, and the ladder comes from the same
+ * `evaluate_traced` walk the executor runs. The only difference from a live
+ * call is that inspection is not action: nothing executes and no audit row is
+ * written — which is why the trace is a plain query, not a mutation.
  */
 import { ScanSearch, ScrollText } from "lucide-react";
 import { useState } from "react";

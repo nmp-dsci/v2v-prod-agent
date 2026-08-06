@@ -72,6 +72,7 @@ Australian banking data stays in-region. Three specific consequences:
 | Model API down | Call escalates to a human | The gate always permits `escalate_to_human`; a failure to reach the model cannot strand the caller |
 | Core banking down | Tool returns an error, agent offers a banker | Errors are audited with `outcome=error`, so the incident is reconstructable |
 | STT degraded | Confidence drops, calls escalate | Degradation shows up as a rising escalation rate, which is monitored |
+| Intent classifier missing (untrained, or no `ml` extra installed) | `IntentClassifier.load()` returns `None`; the agent runs without the confidence signal | The other handoff triggers — explicit request, risk disclosure, repeated failure — are unaffected, and the gate itself has no ML dependency |
 | Prompt injection campaign | Escalations spike, alert fires | `safety.prompt_injection` above 1 call in 10 is a critical alert |
 | Model regression after an upgrade | Gate block rate rises, alert fires | The gate refusing more is the earliest signal a prompt or model change went wrong |
 | Guardrail gate bug | **This is the one that matters** | Which is why it is pure, has no dependencies, and is covered by the regression suite that blocks every merge |
