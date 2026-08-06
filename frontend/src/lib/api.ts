@@ -787,10 +787,17 @@ export function useRunRedTeam() {
 
 /* --- Gate X-Ray ---------------------------------------------------------- */
 
-/** Trace a hypothetical query through the production gate. Writes nothing. */
-export function useInspect() {
-  return useMutation({
-    mutationFn: (payload: InspectPayload) =>
+/**
+ * Trace a hypothetical query through the production gate. Writes nothing —
+ * a plain query keyed on the payload, not a mutation, since inspection has
+ * no side effect and is safe to cache/dedupe/refetch like any other read.
+ */
+export function useInspect(
+  payload: InspectPayload,
+): UseQueryResult<InspectResponse> {
+  return useQuery({
+    queryKey: ["inspect", payload],
+    queryFn: () =>
       request<InspectResponse>("/api/inspect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

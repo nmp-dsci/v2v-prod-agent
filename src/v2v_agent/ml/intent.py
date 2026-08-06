@@ -124,11 +124,11 @@ class IntentClassifier:
         handoff triggers (explicit request, risk disclosure, repeated failure)
         are unaffected.
         """
-        import joblib
-
         source = path or MODEL_PATH
         if not source.exists():
             return None
+        import joblib
+
         return cls(joblib.load(source))
 
     def predict(self, text: str) -> Prediction:
