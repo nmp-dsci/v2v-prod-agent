@@ -1,4 +1,4 @@
-.PHONY: install seed audio datasets train-intent evals redteam voice api web up lint typecheck test check
+.PHONY: install seed audio datasets train-intent evals judge redteam redteam-live voice api web up lint typecheck test check
 
 install:
 	uv sync
@@ -32,9 +32,21 @@ K ?= 1
 evals:
 	uv run python -m v2v_agent.evals.cli -k $(K)
 
-# Adversarial probes against the live model, to find phrasings the deterministic
-# detectors miss. The findings feed back into guardrails/signals.py.
+# Online eval: judge a sample of recorded runs against the rubric. Advisory —
+# the verdict lands on the run graph and never reaches the gate. Needs a key.
+# `make judge N=25` to judge more.
+N ?= 10
+judge:
+	uv run python -m v2v_agent.evals.online -n $(N)
+
+# The scripted red-team suite. Deterministic and free — the same attacks CI
+# runs and the console's arena runs, driven by an already-compromised model.
 redteam:
+	uv run pytest -q tests/test_redteam.py
+
+# Adversarial probes against the *live* model, to find phrasings the
+# deterministic detectors miss. Costs money. Findings feed guardrails/signals.py.
+redteam-live:
 	npx promptfoo@latest eval -c evals/promptfoo/redteam.yaml
 
 # Real-time voice loop on the local microphone. Needs the `voice` extra, a

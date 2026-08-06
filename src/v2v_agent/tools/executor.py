@@ -65,6 +65,9 @@ class ToolResult(BaseModel):
     message: str
     result: dict[str, Any] | None = None
     error: str | None = None
+    # Row id of the audit event this call produced, so the console can fetch the
+    # recorded decision's full rule ladder (`GET /api/audit/{id}/trace`).
+    audit_id: int | None = None
 
     @property
     def ok(self) -> bool:
@@ -162,6 +165,17 @@ def _execute_locked(
         state.signals.add(RiskSignal.PROMPT_INJECTION)
 
     request = build_request(conn, tool, args)
+
+    # The authorization context is captured *now* — the exact state the gate is
+    # about to evaluate, with the request-side facts it was handed — not after
+    # the call has mutated state. That is what makes any audit row replayable
+    # through the pure gate onto the identical verdict (`guardrails.replay`).
+    authorization: dict[str, Any] = {
+        **state.authorization_snapshot(),
+        "resource_owner": request.resource_owner,
+        "amount_aud": request.amount_aud,
+    }
+
     decision = gate.evaluate(request, state)
 
     result: dict[str, Any] | None = None
@@ -207,14 +221,14 @@ def _execute_locked(
         amount_aud=request.amount_aud,
     )
 
-    store.append_audit(
+    audit_id = store.append_audit(
         conn,
         ts=datetime.now(UTC).isoformat(timespec="seconds"),
         call_id=state.call_id,
         turn=state.turn,
         requested_action=tool,
         action_args=pii.redact_args(args),
-        authorization=state.authorization_snapshot(),
+        authorization=authorization,
         gate_decision=decision.decision.value,
         policy_rule=decision.rule,
         outcome=outcome,
@@ -229,6 +243,7 @@ def _execute_locked(
         message="" if outcome == "success" else decision.reason,
         result=result,
         error=error,
+        audit_id=audit_id,
     )
 
 

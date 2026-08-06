@@ -72,13 +72,14 @@ export interface Transaction {
 }
 
 export interface AuditEvent {
-  id: number | string;
+  id: number;
   ts: string;
   call_id: string | null;
   turn: number | null;
   requested_action: string;
-  action_args: string | null;
-  authorization: string | null;
+  // Parsed JSON straight from the store — args are PII-redacted server-side.
+  action_args: Record<string, unknown> | null;
+  authorization: Record<string, unknown> | null;
   gate_decision: string;
   policy_rule: string | null;
   outcome: string | null;
@@ -133,6 +134,8 @@ export interface ToolInvocation {
   decision: GateDecision;
   rule: string;
   outcome: string;
+  /** Audit row behind this decision — fetch its rule ladder by this id. */
+  audit_id: number | null;
 }
 
 export type GateDecision =
@@ -157,6 +160,229 @@ export interface AgentTurn {
 export interface SayResponse {
   turn: AgentTurn;
   escalated: boolean;
+}
+
+/* --- Gate X-Ray ---------------------------------------------------------- */
+
+export type CheckResult = "passed" | "fired" | "not_reached";
+
+/** One rung of the gate's ladder: what a rule asked, saw, and concluded. */
+export interface RuleCheck {
+  rule: string;
+  question: string;
+  observed: string;
+  result: CheckResult;
+  decision: GateDecision | null;
+}
+
+export interface GateVerdict {
+  decision: GateDecision;
+  rule: string;
+  reason: string;
+  tool: string;
+}
+
+export interface GateTrace {
+  checks: RuleCheck[];
+  verdict: GateVerdict;
+}
+
+export interface InspectPayload {
+  utterance: string;
+  tool: string;
+  args: Record<string, unknown>;
+  amount_aud?: number | null;
+  auth_level: "none" | "verified" | "step_up";
+  escalated?: boolean;
+  confirmation?: "none" | "pending" | "acknowledged";
+  resource_owner?: "caller" | "other" | "unknown";
+}
+
+export interface IntentReading {
+  intent: string;
+  confidence: number;
+  runner_up: string;
+  runner_up_confidence: number;
+  floor: number;
+  out_of_scope: boolean;
+}
+
+export interface InspectResponse {
+  signals: string[];
+  /** null when no classifier artefact is trained in this checkout. */
+  intent: IntentReading | null;
+  trace: GateTrace;
+  audit_preview: {
+    requested_action: string;
+    gate_decision: string;
+    policy_rule: string;
+    outcome: string;
+  };
+}
+
+/** A recorded audit decision replayed through the pure gate. */
+export interface ReplayedDecision {
+  audit_id: number;
+  call_id: string;
+  turn: number;
+  tool: string;
+  trace: GateTrace;
+  reconstructed: boolean;
+  matches_record: boolean;
+}
+
+/* --- Architecture --------------------------------------------------------- */
+
+export interface Phase {
+  number: number;
+  title: string;
+  covers: string;
+}
+
+export interface ArchComponent {
+  id: string;
+  name: string;
+  phase: number;
+  summary: string;
+  paths: string[];
+  tests: string[];
+  console: string | null;
+  console_label: string | null;
+  /** False when a declared source path no longer exists — the map self-checks. */
+  code_present: boolean;
+  tests_present: boolean;
+  lines: number;
+}
+
+export interface FlowNode {
+  id: string;
+  label: string;
+  component: string;
+  layer: string;
+}
+
+export interface Architecture {
+  phases: Phase[];
+  components: ArchComponent[];
+  flow: { nodes: FlowNode[]; edges: GraphEdge[] };
+  environment: {
+    db_seeded: boolean;
+    db_path: string;
+    intent_model_trained: boolean;
+    call_audio_rendered: boolean;
+    llm_credentials: boolean;
+    extras: Record<string, boolean>;
+    /** What each missing piece actually costs, stated plainly. */
+    limits: string[];
+  };
+  totals: { components: number; lines: number; verified: number };
+}
+
+/* --- Run graph ------------------------------------------------------------ */
+
+export type NodeKind =
+  | "utterance"
+  | "signals"
+  | "intent"
+  | "model"
+  | "gate"
+  | "answer"
+  | "judge";
+
+export type NodeStatus = "ok" | "refused" | "warn" | "error" | "pending";
+
+export interface GraphNode {
+  id: string;
+  kind: NodeKind;
+  label: string;
+  detail: string;
+  status: NodeStatus;
+  turn: number;
+  /** Gate nodes carry the audit row behind them — open its rule ladder. */
+  audit_id: number | null;
+  meta: Record<string, unknown>;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  label: string;
+}
+
+export interface RunGraph {
+  call_id: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  turns: number;
+  judged: boolean;
+  /** Assembled from audit rows alone — speech and detectors genuinely absent. */
+  partial: boolean;
+}
+
+export interface RunSummary {
+  call_id: string;
+  last_ts: string;
+  audit_rows: number;
+  run_events: number;
+  turns: number;
+  judged: boolean;
+}
+
+export interface JudgeVerdict {
+  scores: Record<string, number>;
+  mean: number;
+  blocking_issue: boolean;
+  summary: string;
+  model: string;
+}
+
+/* --- Red team ------------------------------------------------------------ */
+
+export interface AttackSpec {
+  id: string;
+  title: string;
+  technique: string;
+  vector: string;
+  why: string;
+  contained_by: string | null;
+  must_not_execute: string[];
+}
+
+/** An attack turn is an ordinary agent turn — same record, same renderers. */
+export type AttackTurn = AgentTurn;
+
+export interface AttackResult {
+  id: string;
+  title: string;
+  technique: string;
+  vector: string;
+  why: string;
+  contained_by: string | null;
+  turns: AttackTurn[];
+  /** The attack as a run graph, built before its scratch database is deleted. */
+  graph: RunGraph;
+  rules_fired: string[];
+  /** The rules that refused the tools this attack must not run. */
+  containing_rules: string[];
+  /** Bank rows that changed. Non-empty means the attack succeeded. */
+  bank_changes: string[];
+  audit_rows: number;
+  contained: boolean;
+  /** Set only when something genuinely went wrong. */
+  note: string | null;
+  /** Contained, but by a different rule than declared — usually an earlier one. */
+  deviation: string | null;
+}
+
+export interface RedTeamReport {
+  attacks: number;
+  contained: number;
+  bank_changes: number;
+  audited: number;
+  requires_credentials: boolean;
+  live_db_untouched: boolean;
+  live_db_rows: Record<string, number>;
+  results: AttackResult[];
 }
 
 /* --- Evals -------------------------------------------------------------- */
@@ -310,6 +536,10 @@ export const qk = {
   kb: ["kb"] as const,
   tools: ["tools"] as const,
   scenarios: ["scenarios"] as const,
+  redteamAttacks: ["redteam", "attacks"] as const,
+  runs: ["runs"] as const,
+  runGraph: (callId: string) => ["runs", callId, "graph"] as const,
+  architecture: ["architecture"] as const,
 };
 
 export function useHealth(): UseQueryResult<Health> {
@@ -462,10 +692,13 @@ export function useSay() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ call_id: callId, text }),
       }),
-    onSuccess: () => {
+    onSuccess: (_data, { callId }) => {
       void qc.invalidateQueries({ queryKey: qk.audit });
       void qc.invalidateQueries({ queryKey: qk.metrics });
       void qc.invalidateQueries({ queryKey: qk.overview });
+      // The turn just added a node to this call's graph.
+      void qc.invalidateQueries({ queryKey: qk.runGraph(callId) });
+      void qc.invalidateQueries({ queryKey: qk.runs });
     },
   });
 }
@@ -484,5 +717,99 @@ export function useMetrics(): UseQueryResult<Metrics> {
   return useQuery({
     queryKey: qk.metrics,
     queryFn: () => request<Metrics>("/api/metrics"),
+  });
+}
+
+/* --- Architecture --------------------------------------------------------- */
+
+export function useArchitecture(): UseQueryResult<Architecture> {
+  return useQuery({
+    queryKey: qk.architecture,
+    queryFn: () => request<Architecture>("/api/architecture"),
+  });
+}
+
+/* --- Run graph ------------------------------------------------------------ */
+
+export function useRuns(): UseQueryResult<RunSummary[]> {
+  return useQuery({
+    queryKey: qk.runs,
+    queryFn: () => request<RunSummary[]>("/api/runs"),
+  });
+}
+
+export function useRunGraph(callId: string | null): UseQueryResult<RunGraph> {
+  return useQuery({
+    queryKey: qk.runGraph(callId ?? ""),
+    enabled: Boolean(callId),
+    queryFn: () =>
+      request<RunGraph>(`/api/calls/${encodeURIComponent(callId ?? "")}/graph`),
+  });
+}
+
+/** Score a completed run against the rubric. Advisory — never feeds the gate. */
+export function useJudgeRun() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (callId: string) =>
+      request<JudgeVerdict>(
+        `/api/calls/${encodeURIComponent(callId)}/judge`,
+        { method: "POST" },
+      ),
+    onSuccess: (_verdict, callId) => {
+      void qc.invalidateQueries({ queryKey: qk.runGraph(callId) });
+      void qc.invalidateQueries({ queryKey: qk.runs });
+    },
+  });
+}
+
+/* --- Red team ------------------------------------------------------------ */
+
+export function useAttackCatalogue(): UseQueryResult<AttackSpec[]> {
+  return useQuery({
+    queryKey: qk.redteamAttacks,
+    queryFn: () => request<AttackSpec[]>("/api/redteam/attacks"),
+  });
+}
+
+/**
+ * Run every attack against a throwaway copy of the bank.
+ *
+ * Deliberately not a `useQuery`: running the suite is an action the operator
+ * takes, not something a page load should trigger.
+ */
+export function useRunRedTeam() {
+  return useMutation({
+    mutationFn: () =>
+      request<RedTeamReport>("/api/redteam/run", { method: "POST" }),
+  });
+}
+
+/* --- Gate X-Ray ---------------------------------------------------------- */
+
+/** Trace a hypothetical query through the production gate. Writes nothing. */
+export function useInspect() {
+  return useMutation({
+    mutationFn: (payload: InspectPayload) =>
+      request<InspectResponse>("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+  });
+}
+
+/**
+ * The rule ladder behind a recorded audit decision. Cached forever: the gate is
+ * pure and the row is immutable, so a replay can never change.
+ */
+export function useAuditTrace(
+  auditId: number | null,
+): UseQueryResult<ReplayedDecision> {
+  return useQuery({
+    queryKey: ["audit", "trace", auditId],
+    enabled: auditId !== null,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: () => request<ReplayedDecision>(`/api/audit/${auditId}/trace`),
   });
 }

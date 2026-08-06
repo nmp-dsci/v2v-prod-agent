@@ -39,6 +39,8 @@ class ToolInvocation(BaseModel):
     decision: str
     rule: str
     outcome: str
+    # Audit row behind this decision; the console fetches its rule ladder with it.
+    audit_id: int | None = None
 
 
 class AgentTurn(BaseModel):
@@ -139,7 +141,40 @@ class CallSession:
             intent_confidence=round(prediction.confidence, 4) if prediction else None,
         )
         self.turns.append(turn)
+        self._record(turn)
         return turn
+
+    def _record(self, turn: AgentTurn) -> None:
+        """Write the narrative half of the turn: speech, readings, reply.
+
+        The actions are already in the audit log and are deliberately not
+        duplicated here — the console's run graph joins the two, so what it
+        shows a tool doing is what the compliance record says it did.
+        """
+        from datetime import UTC, datetime
+
+        from v2v_agent import store
+        from v2v_agent.guardrails import pii
+
+        store.append_run_event(
+            self.conn,
+            ts=datetime.now(UTC).isoformat(timespec="seconds"),
+            call_id=self.state.call_id,
+            turn=turn.turn,
+            kind="turn",
+            payload={
+                # Speech is customer PII; it is redacted on the way in, exactly
+                # as tool arguments are.
+                "customer": pii.redact(turn.customer),
+                "agent": pii.redact(turn.agent),
+                "signals": turn.signals,
+                "auth_level": turn.auth_level,
+                "escalated": turn.escalated,
+                "intent": turn.intent,
+                "intent_confidence": turn.intent_confidence,
+                "turn_confidence": self.state.turn_confidence,
+            },
+        )
 
     def _invocations_since(self, _prior_turns: int) -> list[ToolInvocation]:
         """Read this turn's tool calls back out of the audit log.
@@ -159,6 +194,7 @@ class CallSession:
                 decision=str(row["gate_decision"]),
                 rule=str(row["policy_rule"] or ""),
                 outcome=str(row["outcome"]),
+                audit_id=int(row["id"]),
             )
             for row in reversed(rows)
             if row["call_id"] == self.state.call_id and row["turn"] == self.state.turn

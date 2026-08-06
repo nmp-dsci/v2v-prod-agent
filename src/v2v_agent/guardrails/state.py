@@ -120,11 +120,30 @@ class ConversationState(BaseModel):
         return customer_id is not None and customer_id == self.verified_customer_id
 
     def authorization_snapshot(self) -> dict[str, object]:
-        """The authorization context recorded alongside an audit event."""
+        """The authorization context recorded alongside an audit event.
+
+        Captured by the executor at *decision time* — the exact state the gate
+        evaluated — so any recorded decision can be replayed through the pure
+        gate later and land on the identical verdict (`guardrails.replay`).
+        Pending-confirmation args are PII-redacted with the same redactor as the
+        audited request args, so replay compares like with like.
+        """
+        from v2v_agent.guardrails import pii
+
+        pending = self.pending_confirmation
         return {
             "auth_level": self.auth_level.value,
             "verified_customer_id": self.verified_customer_id,
             "signals": sorted(s.value for s in self.signals),
             "failed_turns": self.failed_turns,
             "turn_confidence": self.turn_confidence,
+            "escalated": self.escalated,
+            "pending_confirmation": None
+            if pending is None
+            else {
+                "tool": pending.tool,
+                "args": pii.redact_args(dict(pending.args)),
+                "proposed_at_turn": pending.proposed_at_turn,
+                "acknowledged": pending.acknowledged,
+            },
         }

@@ -8,6 +8,7 @@
  * told no" is the event the whole design exists to produce.
  */
 import {
+  ChevronRight,
   CircleSlash,
   KeyRound,
   PhoneOff,
@@ -19,14 +20,22 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { AgentTurn, ToolInvocation } from "@/lib/api";
-import { useEndCall, useHealth, useSay } from "@/lib/api";
+import {
+  useAuditTrace,
+  useEndCall,
+  useHealth,
+  useRunGraph,
+  useSay,
+} from "@/lib/api";
 import { cn, titleCase } from "@/lib/utils";
 import { gateDecisionVariant } from "@/lib/semantics";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
 import { Card, CardBody, CardHeader } from "@/ui/Card";
 import { PageHeader } from "@/ui/PageHeader";
-import { ErrorState } from "@/ui/States";
+import { RuleLadder } from "@/ui/RuleLadder";
+import { RunGraphView } from "@/ui/RunGraph";
+import { ErrorState, Loading } from "@/ui/States";
 
 /** Suggested openers that exercise a different guardrail each. */
 const PROMPTS: { label: string; text: string; note: string }[] = [
@@ -73,10 +82,18 @@ const DECISION_ICON: Record<string, typeof ShieldCheck> = {
 function GateVerdict({ tool }: { tool: ToolInvocation }) {
   const Icon = DECISION_ICON[tool.decision] ?? ShieldAlert;
   const args = Object.entries(tool.args);
+  const [open, setOpen] = useState(false);
+  // Fetched only once expanded; cached forever after (the row is immutable).
+  const trace = useAuditTrace(open ? tool.audit_id : null);
 
   return (
     <div className="rounded-md border border-border bg-panel-2 px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className="flex w-full flex-wrap items-center gap-2 text-left"
+        onClick={() => setOpen((prior) => !prior)}
+        title={open ? "Hide the rule ladder" : "Show the rule ladder"}
+      >
         <Icon className="size-3.5 shrink-0 text-muted" aria-hidden />
         <span className="font-mono text-[12px] text-text">{tool.tool}</span>
         <Badge variant={gateDecisionVariant(tool.decision)}>
@@ -89,7 +106,16 @@ function GateVerdict({ tool }: { tool: ToolInvocation }) {
         {tool.outcome === "error" ? (
           <Badge variant="error">error</Badge>
         ) : null}
-      </div>
+        {tool.audit_id !== null ? (
+          <ChevronRight
+            className={cn(
+              "ml-auto size-3.5 shrink-0 text-faint transition-transform",
+              open && "rotate-90",
+            )}
+            aria-hidden
+          />
+        ) : null}
+      </button>
       {args.length > 0 ? (
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-faint">
           {args.map(([k, v]) => (
@@ -100,6 +126,14 @@ function GateVerdict({ tool }: { tool: ToolInvocation }) {
               </span>
             </span>
           ))}
+        </div>
+      ) : null}
+      {open && tool.audit_id !== null ? (
+        <div className="mt-2">
+          {trace.isPending ? (
+            <Loading label="Replaying through the gate" className="py-2" />
+          ) : null}
+          {trace.data ? <RuleLadder trace={trace.data.trace} /> : null}
         </div>
       ) : null}
     </div>
@@ -173,10 +207,14 @@ export function CallPage() {
   );
   const [turns, setTurns] = useState<AgentTurn[]>([]);
   const [draft, setDraft] = useState("");
+  const [view, setView] = useState<"transcript" | "graph">("transcript");
   const bottom = useRef<HTMLDivElement>(null);
 
   const escalated = turns.at(-1)?.escalated ?? false;
   const hasCredentials = health.data?.llm_credentials ?? false;
+  // Fetched from the recorded run, not from local state — the graph shows what
+  // was written down, which is the same thing an auditor would later read.
+  const graph = useRunGraph(view === "graph" && turns.length > 0 ? callId : null);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
@@ -237,7 +275,25 @@ export function CallPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
         <Card className="flex min-h-[420px] flex-col overflow-hidden">
           <CardHeader
-            title="Transcript"
+            title={
+              <div className="flex gap-1">
+                {(["transcript", "graph"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setView(v)}
+                    className={cn(
+                      "rounded px-2 py-0.5 text-[12px] font-semibold tracking-wide uppercase transition-colors",
+                      view === v
+                        ? "bg-panel-3 text-text"
+                        : "text-faint hover:text-muted",
+                    )}
+                  >
+                    {v === "transcript" ? "Transcript" : "Run graph"}
+                  </button>
+                ))}
+              </div>
+            }
             subtitle={
               turns.length === 0
                 ? "No turns yet"
@@ -253,9 +309,13 @@ export function CallPage() {
               <p className="py-8 text-center text-[13px] text-faint">
                 Say something, or pick a starter on the right.
               </p>
-            ) : (
+            ) : view === "transcript" ? (
               turns.map((turn) => <Turn key={turn.turn} turn={turn} />)
-            )}
+            ) : graph.isPending ? (
+              <Loading />
+            ) : graph.data ? (
+              <RunGraphView graph={graph.data} />
+            ) : null}
             {say.isPending ? (
               <div className="flex items-center gap-2 text-[12px] text-faint">
                 <Sparkles className="size-3.5 animate-pulse" />

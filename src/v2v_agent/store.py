@@ -63,6 +63,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
     model TEXT,
     trace_id TEXT
 );
+-- Run events: the narrative half of a call — what was said, what the detectors
+-- read, what the judge concluded. Deliberately separate from the audit log,
+-- which stays the minimal compliance record of *actions*. The console's run
+-- graph joins the two; neither is derived from the other, so the graph can
+-- never tell a story the audit log does not support.
+CREATE TABLE IF NOT EXISTS run_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    call_id TEXT NOT NULL,
+    turn INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    payload TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS run_events_call ON run_events(call_id, id);
 """
 
 
@@ -314,13 +328,15 @@ def append_audit(
     outcome: str,
     model: str | None = None,
     trace_id: str | None = None,
-) -> None:
+) -> int:
     """Write one CPS 230-shaped audit row: action, authorization, decision, outcome.
 
     Called for *every* tool request the agent makes, including the ones the gate
     refuses — a denied action is exactly the kind of event an auditor asks about.
+    Returns the new row's id so callers can hand out a stable reference to the
+    recorded decision (the console fetches its rule ladder by this id).
     """
-    conn.execute(
+    cursor = conn.execute(
         "INSERT INTO audit_log (ts, call_id, turn, requested_action, action_args,"
         " authorization, gate_decision, policy_rule, outcome, model, trace_id)"
         " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -338,14 +354,106 @@ def append_audit(
             trace_id,
         ),
     )
+    row_id = cursor.lastrowid
+    assert row_id is not None  # INSERT on a rowid table always assigns one
+    return row_id
+
+
+def _audit_row(raw: sqlite3.Row) -> dict[str, Any]:
+    row = dict(raw)
+    row["action_args"] = json.loads(row["action_args"])
+    row["authorization"] = json.loads(row["authorization"])
+    return row
 
 
 def list_audit_log(conn: sqlite3.Connection, limit: int = 200) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [_audit_row(r) for r in rows]
+
+
+def get_audit_event(conn: sqlite3.Connection, audit_id: int) -> dict[str, Any] | None:
+    raw = conn.execute("SELECT * FROM audit_log WHERE id = ?", (audit_id,)).fetchone()
+    return None if raw is None else _audit_row(raw)
+
+
+def audit_for_call(conn: sqlite3.Connection, call_id: str) -> list[dict[str, Any]]:
+    """Every audit row for one call, oldest first — the order it happened in."""
+    rows = conn.execute(
+        "SELECT * FROM audit_log WHERE call_id = ? ORDER BY id ASC", (call_id,)
+    ).fetchall()
+    return [_audit_row(r) for r in rows]
+
+
+# --- Run events -----------------------------------------------------------
+
+
+def append_run_event(
+    conn: sqlite3.Connection,
+    *,
+    ts: str,
+    call_id: str,
+    turn: int,
+    kind: str,
+    payload: dict[str, Any],
+) -> int:
+    """Record one narrative event: an utterance, a reading, an answer, a verdict."""
+    cursor = conn.execute(
+        "INSERT INTO run_events (ts, call_id, turn, kind, payload) VALUES (?,?,?,?,?)",
+        (ts, call_id, turn, kind, json.dumps(payload, sort_keys=True, default=str)),
+    )
+    row_id = cursor.lastrowid
+    assert row_id is not None
+    return row_id
+
+
+def list_run_events(conn: sqlite3.Connection, call_id: str) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT * FROM run_events WHERE call_id = ? ORDER BY id ASC", (call_id,)
+    ).fetchall()
     out: list[dict[str, Any]] = []
     for r in rows:
         row = dict(r)
-        row["action_args"] = json.loads(row["action_args"])
-        row["authorization"] = json.loads(row["authorization"])
+        row["payload"] = json.loads(row["payload"])
         out.append(row)
     return out
+
+
+def list_runs(conn: sqlite3.Connection, limit: int = 50) -> list[dict[str, Any]]:
+    """Calls that produced any record at all, newest first.
+
+    Unions both tables: a call that only ever got refused has audit rows and no
+    answer, and a call the agent handled purely conversationally has run events
+    and no audit rows. Both are runs, and both deserve a graph.
+    """
+    rows = conn.execute(
+        """
+        SELECT call_id,
+               MAX(ts) AS last_ts,
+               SUM(is_audit) AS audit_rows,
+               SUM(1 - is_audit) AS run_events,
+               MAX(turn) AS turns,
+               MAX(judged) AS judged
+        FROM (
+            SELECT call_id, ts, turn, 1 AS is_audit, 0 AS judged FROM audit_log
+            UNION ALL
+            SELECT call_id, ts, turn, 0 AS is_audit,
+                   CASE WHEN kind = 'judge' THEN 1 ELSE 0 END AS judged
+            FROM run_events
+        )
+        GROUP BY call_id
+        ORDER BY last_ts DESC, call_id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    return [
+        {
+            "call_id": str(r["call_id"]),
+            "last_ts": str(r["last_ts"]),
+            "audit_rows": int(r["audit_rows"]),
+            "run_events": int(r["run_events"]),
+            "turns": int(r["turns"]),
+            "judged": bool(r["judged"]),
+        }
+        for r in rows
+    ]

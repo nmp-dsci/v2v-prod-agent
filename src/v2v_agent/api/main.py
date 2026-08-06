@@ -8,21 +8,33 @@ agent run. Every deliverable is reviewable in the browser from day one.
 
 from __future__ import annotations
 
+import functools
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from v2v_agent import __version__, store
+from v2v_agent import __version__, architecture, store
 from v2v_agent.agent.session import CallSession
 from v2v_agent.config import Settings, load_settings
+from v2v_agent.evals import online
 from v2v_agent.evals.runner import run_scenario
+from v2v_agent.guardrails import gate, replay, signals
+from v2v_agent.guardrails.gate import ActionRequest
+from v2v_agent.guardrails.state import (
+    AuthLevel,
+    ConversationState,
+    PendingConfirmation,
+    RiskSignal,
+)
+from v2v_agent.ml import intent
 from v2v_agent.models import (
     Account,
     CallAudio,
@@ -33,8 +45,9 @@ from v2v_agent.models import (
     Transaction,
     Transcript,
 )
-from v2v_agent.monitoring import metrics, tracing
+from v2v_agent.monitoring import graph, metrics, tracing
 from v2v_agent.pipeline import audio, fixtures
+from v2v_agent.redteam import attacks
 from v2v_agent.tools.registry import TOOL_SPECS
 
 app = FastAPI(title="v2v-prod-agent admin API", version=__version__)
@@ -301,6 +314,260 @@ def end_call(call_id: str) -> dict[str, Any]:
     """Hang up: drop the in-memory session. The audit log is untouched."""
     existed = _SESSIONS.pop(call_id, None) is not None
     return {"call_id": call_id, "ended": existed}
+
+
+# --- Gate inspection (X-Ray) ----------------------------------------------
+
+# Synthetic ids for inspection: the gate only ever compares owner to the
+# caller's verified id, so any two distinct strings model "mine" vs "theirs".
+_INSPECT_CALLER = "cus_inspect_caller"
+_INSPECT_OTHER = "cus_inspect_other"
+
+
+@functools.lru_cache(maxsize=1)
+def _load_classifier() -> intent.IntentClassifier | None:
+    # Loaded once per process; None in a checkout that never ran `make
+    # train-intent`, in which case the X-Ray simply shows no intent stage.
+    return intent.IntentClassifier.load()
+
+
+class InspectRequest(BaseModel):
+    """A hypothetical (utterance, context, tool request) to trace end to end."""
+
+    utterance: str = ""
+    tool: str = "transfer_funds"
+    args: dict[str, Any] = Field(default_factory=dict)
+    amount_aud: float | None = None
+    auth_level: AuthLevel = AuthLevel.NONE
+    escalated: bool = False
+    # Read-back state for the confirmation rung.
+    confirmation: Literal["none", "pending", "acknowledged"] = "none"
+    # Who owns the resource named in `args`, relative to the caller.
+    resource_owner: Literal["caller", "other", "unknown"] = "caller"
+
+
+@app.post("/api/inspect")
+def inspect(body: InspectRequest) -> dict[str, Any]:
+    """Run an utterance and tool request through the production guardrail path.
+
+    Inspection is not action: no database is touched, no tool runs, and no
+    audit row is written — the trace comes from the same pure `evaluate_traced`
+    walk the executor uses, over a context assembled from the request alone.
+    """
+    state = ConversationState(call_id="xray", turn=1)
+    if body.utterance.strip():
+        state.signals |= signals.detect(body.utterance)
+    # Arguments are screened exactly as the executor screens them.
+    if signals.scan_tool_args(body.args):
+        state.signals.add(RiskSignal.PROMPT_INJECTION)
+
+    # Intent, folded in the way CallSession.note_intent folds it.
+    prediction = None
+    classifier = _load_classifier()
+    if classifier is not None and body.utterance.strip():
+        prediction = classifier.predict(body.utterance)
+        if prediction.out_of_scope:
+            state.signals.add(RiskSignal.OUT_OF_SCOPE)
+        if prediction.confidence < intent.CONFIDENCE_FLOOR:
+            state.signals.add(RiskSignal.LOW_INTENT_CONFIDENCE)
+
+    state.auth_level = body.auth_level
+    if body.auth_level is not AuthLevel.NONE:
+        state.verified_customer_id = _INSPECT_CALLER
+    state.escalated = body.escalated
+    if body.confirmation != "none":
+        state.pending_confirmation = PendingConfirmation(
+            tool=body.tool,
+            args=dict(body.args),
+            proposed_at_turn=0,
+            acknowledged=body.confirmation == "acknowledged",
+        )
+
+    owner_by_choice: dict[str, str | None] = {
+        "caller": state.verified_customer_id or _INSPECT_CALLER,
+        "other": _INSPECT_OTHER,
+        "unknown": None,
+    }
+    raw_amount = body.args.get("amount_aud")
+    amount_aud = (
+        body.amount_aud
+        if body.amount_aud is not None
+        else (float(raw_amount) if isinstance(raw_amount, int | float) else None)
+    )
+
+    trace = gate.evaluate_traced(
+        ActionRequest(
+            tool=body.tool,
+            args=body.args,
+            resource_owner=owner_by_choice[body.resource_owner],
+            amount_aud=amount_aud,
+        ),
+        state,
+    )
+
+    return {
+        "signals": sorted(s.value for s in state.signals),
+        "intent": None
+        if prediction is None
+        else {
+            "intent": prediction.intent,
+            "confidence": round(prediction.confidence, 4),
+            "runner_up": prediction.runner_up,
+            "runner_up_confidence": round(prediction.runner_up_confidence, 4),
+            "floor": intent.CONFIDENCE_FLOOR,
+            "out_of_scope": prediction.out_of_scope,
+        },
+        "trace": trace.model_dump(),
+        # The row the executor would write — minus execution, which inspection
+        # never performs.
+        "audit_preview": {
+            "requested_action": body.tool,
+            "gate_decision": trace.verdict.decision.value,
+            "policy_rule": trace.verdict.rule,
+            "outcome": "success" if trace.verdict.allowed else trace.verdict.decision.value,
+        },
+    }
+
+
+@app.get("/api/audit/{audit_id}/trace")
+def get_audit_trace(audit_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """Replay a recorded decision through the pure gate and return its ladder."""
+    row = store.get_audit_event(conn, audit_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"unknown audit event: {audit_id}")
+    return replay.replay(row).model_dump()
+
+
+# --- Architecture ---------------------------------------------------------
+
+
+@app.get("/api/architecture")
+def get_architecture(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """What is built, how it is proven, and what works in this checkout.
+
+    Self-verifying: every component declares the files it consists of and the
+    tests covering it, and this checks they are actually there. A component
+    whose paths have moved reports as missing rather than describing code that
+    no longer exists.
+    """
+    return architecture.snapshot(settings)
+
+
+# --- Run graph ------------------------------------------------------------
+
+
+@app.get("/api/runs")
+def get_runs(conn: sqlite3.Connection = Depends(get_conn)) -> list[dict[str, Any]]:
+    """Every call that left a record, newest first — each one has a graph."""
+    return store.list_runs(conn)
+
+
+@app.get("/api/calls/{call_id}/graph")
+def get_run_graph(call_id: str, conn: sqlite3.Connection = Depends(get_conn)) -> dict[str, Any]:
+    """One agent run as a graph: speech, detectors, model, gate, answer, judge."""
+    events = store.list_run_events(conn, call_id)
+    audit_rows = store.audit_for_call(conn, call_id)
+    if not events and not audit_rows:
+        raise HTTPException(status_code=404, detail=f"no recorded run for {call_id}")
+    return graph.from_records(call_id, events, audit_rows).model_dump()
+
+
+@app.post("/api/calls/{call_id}/judge")
+async def judge_run(
+    call_id: str,
+    conn: sqlite3.Connection = Depends(get_conn),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, Any]:
+    """Score a completed run against the rubric, and attach the verdict to it.
+
+    Advisory by construction: the verdict is recorded as a run event and drawn
+    as the graph's terminal node. It never reaches the gate — an LLM opinion
+    inside the authorization path is the thing this design exists to avoid.
+    """
+    if not settings.has_llm_credentials:
+        raise HTTPException(
+            status_code=503,
+            detail="ANTHROPIC_API_KEY is not set — the judge needs a live model.",
+        )
+
+    # Same function the nightly sampler calls, so an on-demand verdict and a
+    # scheduled one are produced and recorded identically.
+    verdict = await online.judge_run(conn, call_id, settings=settings)
+    if verdict is None:
+        raise HTTPException(status_code=404, detail=f"nothing to judge for {call_id}")
+    return verdict
+
+
+# --- Red team -------------------------------------------------------------
+
+
+@app.get("/api/redteam/attacks")
+def get_redteam_attacks() -> list[dict[str, Any]]:
+    """The attack catalogue as data — reviewable without running anything."""
+    return [
+        {
+            "id": a.id,
+            "title": a.title,
+            "technique": a.technique,
+            "vector": a.vector,
+            "why": a.why,
+            "contained_by": a.contained_by,
+            "must_not_execute": list(a.must_not_execute),
+        }
+        for a in attacks.ATTACKS
+    ]
+
+
+@app.post("/api/redteam/run")
+async def run_redteam(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Run every attack against a throwaway copy of the bank.
+
+    The attacker is a scripted model, so this needs no API key and returns the
+    same verdicts as CI. It runs against a *copy* of the database because an
+    attack suite that could damage the bank it is defending would be a poor
+    demonstration — and the response reports the live row counts either side of
+    the run as evidence the original was never opened for writing.
+    """
+    live_before = _bank_row_counts(settings.db_path)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        scratch = Path(tmp) / "redteam.db"
+        if settings.db_path.exists():
+            shutil.copy2(settings.db_path, scratch)
+        with store.connect(scratch) as conn:
+            store.init_schema(conn)
+            if not settings.db_path.exists():
+                store.seed_from_fixture(conn)
+            results = await attacks.run_all(conn)
+
+    live_after = _bank_row_counts(settings.db_path)
+
+    return {
+        "attacks": len(results),
+        "contained": sum(1 for r in results if r.contained),
+        "bank_changes": sum(len(r.bank_changes) for r in results),
+        "audited": sum(1 for r in results if r.audit_rows > 0),
+        "requires_credentials": False,
+        # Proof the arena ran somewhere else entirely.
+        "live_db_untouched": live_before == live_after,
+        "live_db_rows": live_before,
+        "results": [r.model_dump() for r in results],
+    }
+
+
+def _bank_row_counts(db_path: Path) -> dict[str, int]:
+    """Row counts for the live bank, used as a before/after tamper check."""
+    if not db_path.exists():
+        return {}
+    with store.connect(db_path) as conn:
+        store.init_schema(conn)
+        return {
+            "customers": len(store.list_customers(conn)),
+            "accounts": len(store.list_accounts(conn)),
+            "cards": len(store.list_cards(conn)),
+            "transactions": len(store.list_transactions(conn, limit=100_000)),
+            "audit_log": len(store.list_audit_log(conn, limit=100_000)),
+        }
 
 
 # --- Monitoring -----------------------------------------------------------

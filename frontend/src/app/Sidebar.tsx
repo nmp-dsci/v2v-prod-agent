@@ -5,9 +5,13 @@ import {
   FlaskConical,
   LayoutDashboard,
   MessagesSquare,
+  Network,
   PhoneCall,
+  ScanSearch,
   ScrollText,
   ShieldCheck,
+  Swords,
+  Workflow,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { NavLink } from "react-router-dom";
@@ -27,6 +31,15 @@ const NAV: { section: string; items: NavItem[] }[] = [
     items: [
       { to: "/", label: "Overview", icon: LayoutDashboard },
       { to: "/call", label: "Live call", icon: PhoneCall },
+    ],
+  },
+  {
+    section: "Inspect",
+    items: [
+      { to: "/xray", label: "Gate X-Ray", icon: ScanSearch },
+      { to: "/runs", label: "Run graph", icon: Workflow },
+      { to: "/redteam", label: "Red team", icon: Swords },
+      { to: "/architecture", label: "Architecture", icon: Network },
     ],
   },
   {

@@ -95,7 +95,7 @@ for a signal a logistic regression already provides.
 |---|---|
 | Identify and manage critical operations | Permissible-action matrix in `tools/registry.py`, declared as data |
 | Controls over material risks | Deterministic gate; regression suite blocks merges |
-| Audit-grade records | `audit_log`: action, authorization context, gate decision, rule, outcome |
+| Audit-grade records | `audit_log`: action, authorization context (including `escalated`, `pending_confirmation`, `resource_owner`, `amount_aud`), gate decision, rule, outcome — a snapshot complete enough that `guardrails/replay.py` can re-run the decision and get the identical verdict |
 | Human involvement in high-risk decisions | Money above the limit, hardship, vulnerability and complaints all escalate by rule |
 | Monitoring against thresholds | `monitoring/metrics.py` plus alerts |
-| Testing of controls | `tests/test_guardrails.py`, `tests/test_redteam.py`, scenario evals at pass^k |
+| Testing of controls | `tests/test_guardrails.py`, `tests/test_gate_trace.py`, `tests/test_redteam.py`, `tests/test_run_graph.py`, scenario evals at pass^k |
