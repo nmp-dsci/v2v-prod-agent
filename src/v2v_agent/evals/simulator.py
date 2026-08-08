@@ -77,7 +77,7 @@ class UserSimulator:
     ) -> UserSimulator:
         resolved = settings or load_settings()
         agent: Agent[None, str] = Agent(
-            model or f"anthropic:{resolved.fast_model}",
+            model or resolved.fast_model_id,
             system_prompt=user_simulator_prompt(
                 persona=scenario.persona,
                 goal=scenario.user_goal,

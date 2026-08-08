@@ -12,6 +12,7 @@ from v2v_agent.tools.registry import TOOL_SPECS
 def test_health_reports_model_routing(client: TestClient) -> None:
     body = client.get("/api/health").json()
     assert body["status"] == "ok"
+    assert body["llm_provider"] == "deepseek"
     assert set(body["models"]) == {"agent", "judge", "fast"}
 
 
@@ -301,7 +302,9 @@ def test_architecture_reports_this_checkouts_limits(client: TestClient) -> None:
     environment = body["environment"]
 
     assert environment["llm_credentials"] is False
-    assert any("ANTHROPIC_API_KEY" in limit for limit in environment["limits"])
+    # The client fixture pins llm_provider="deepseek", so the limit names the
+    # variable this checkout actually needs, not a hardcoded one.
+    assert any("DEEPSEEK_API_KEY" in limit for limit in environment["limits"])
     assert environment["db_seeded"] is True
 
 

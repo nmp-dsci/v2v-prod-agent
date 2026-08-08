@@ -80,10 +80,10 @@ and the bank is fictional throughout. Every component maps to a capability area:
 ## Tech stack
 
 - **Agent framework**: **Pydantic AI** (typed tools + built-in tool loop, model-agnostic).
-  Model routing is per-surface and config-driven — Claude for the graded agent, judges, and
-  data synthesis; a fast/low-cost model (Haiku-class or DeepSeek) for the live voice loop
-  and the high-volume user simulator. The guardrail gate is model-independent, so swapping
-  models never weakens the safety story.
+  Model routing is provider-first and config-driven — a single `LLM_PROVIDER` knob
+  switches the graded agent, the judge, and the user simulator together between DeepSeek
+  (the default) and Anthropic, with per-role model overrides on top. The guardrail gate is
+  model-independent, so swapping providers never weakens the safety story.
 - **Voice**: faster-whisper STT (word confidence feeds guardrails), Kokoro TTS (local,
   Apache-2.0), Silero VAD. Real-time loop via Pipecat (`pipecat-ai[anthropic]`) with
   LocalAudioTransport — no telephony needed for the demo.
@@ -171,7 +171,7 @@ These are the choices a reviewer is most likely to question.
 
 ## Not verified
 
-Built without an `ANTHROPIC_API_KEY` in the environment. The scenario evals
+Built without an LLM API key in the environment. The scenario evals
 (`make evals`), the online judge (`make judge`), the promptfoo probes against the
 live model (`make redteam-live`), and the live-call path have never executed
 against a real model. Every deterministic gate — the guardrail policy and its

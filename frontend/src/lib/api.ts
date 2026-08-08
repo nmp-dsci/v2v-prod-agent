@@ -22,6 +22,8 @@ export interface Health {
   db_path: string;
   db_exists: boolean;
   llm_credentials: boolean;
+  /** "deepseek" (default) or "anthropic" — every model surface follows it. */
+  llm_provider: string;
   models: { agent: string; judge: string; fast: string };
 }
 
@@ -271,6 +273,7 @@ export interface Architecture {
     intent_model_trained: boolean;
     call_audio_rendered: boolean;
     llm_credentials: boolean;
+    llm_provider: string;
     extras: Record<string, boolean>;
     /** What each missing piece actually costs, stated plainly. */
     limits: string[];

@@ -45,7 +45,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 async def main_async(args: argparse.Namespace) -> int:
     settings = load_settings()
     if not settings.has_llm_credentials:
-        print("ANTHROPIC_API_KEY is not set — the scenario suite needs a live model.")
+        print(f"{settings.api_key_env_var} is not set — the scenario suite needs a live model.")
         print("Set it in .env, or run `uv run pytest -q` for the deterministic gates.")
         return 2
 

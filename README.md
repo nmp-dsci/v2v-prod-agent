@@ -80,7 +80,7 @@ the transcript highlighted in step.
 
 ```bash
 make install                 # uv sync + npm install
-cp .env.example .env         # add ANTHROPIC_API_KEY
+cp .env.example .env         # add DEEPSEEK_API_KEY (or LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY)
 make api                     # seeds data/bank.db, serves the admin API on :8000
 make web                     # admin console on :5240 (second terminal)
 make check                   # lint + typecheck + the full test suite
@@ -185,7 +185,7 @@ All six phases are built.
 
 **Not verified by the author:** the scenario evals, the LLM judge and the live
 call path have never been run against a real model — this repository was built
-without an `ANTHROPIC_API_KEY` in the environment. Everything deterministic
+without an LLM API key in the environment. Everything deterministic
 (the gate and its trace, the executor, decision replay, the red-team suite, the
 run graph, RAG, the classifier, the voice layer and the metrics) passes. The
 console's Architecture page reports exactly this for whatever checkout it is

@@ -46,7 +46,7 @@ function EnvironmentStrip({ arch }: { arch: Architecture }) {
     { label: "bank seeded", ok: env.db_seeded },
     { label: "intent model trained", ok: env.intent_model_trained },
     { label: "call audio rendered", ok: env.call_audio_rendered },
-    { label: "model credentials", ok: env.llm_credentials },
+    { label: `${env.llm_provider} credentials`, ok: env.llm_credentials },
     ...Object.entries(env.extras).map(([name, ok]) => ({
       label: `${name} extra`,
       ok,

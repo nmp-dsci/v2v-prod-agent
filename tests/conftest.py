@@ -45,12 +45,16 @@ def conn(db_path: Path) -> Iterator[sqlite3.Connection]:
 @pytest.fixture
 def client(db_path: Path) -> Iterator[TestClient]:
     base = load_settings()
+    # Provider and keys are pinned so the suite behaves the same regardless of
+    # what LLM_PROVIDER or API keys happen to be in the developer's shell.
     override = Settings(
         db_path=db_path,
+        llm_provider="deepseek",
         agent_model=base.agent_model,
         judge_model=base.judge_model,
         fast_model=base.fast_model,
         anthropic_api_key=None,
+        deepseek_api_key=None,
     )
     with store.connect(db_path) as c:
         store.init_schema(c)

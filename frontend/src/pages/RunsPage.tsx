@@ -109,7 +109,11 @@ export function RunsPage() {
                     title={
                       hasCredentials
                         ? "Score this run against the rubric"
-                        : "Set ANTHROPIC_API_KEY to judge a run"
+                        : `Set ${
+                            health.data?.llm_provider === "anthropic"
+                              ? "ANTHROPIC_API_KEY"
+                              : "DEEPSEEK_API_KEY"
+                          } to judge a run`
                     }
                   >
                     <Gavel className="size-3.5" />
