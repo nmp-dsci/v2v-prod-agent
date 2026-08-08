@@ -24,7 +24,7 @@ holds under adversarial pressure.
 
 ```text
                         ┌────────────────────────────────────────────────┐
- caller audio ──► STT ──►│                 AGENT CORE (Claude)            │──► TTS ──► agent audio
+ caller audio ──► STT ──►│          AGENT CORE (DeepSeek or Claude)       │──► TTS ──► agent audio
  (faster-whisper,       │  orchestration loop · conversation state       │   (Kokoro)
   word confidence)      │                                                │
                         │   tools:                                       │
@@ -137,7 +137,7 @@ no trained classifier, the X-Ray just omits the intent stage from the trace.
 
 ```text
 src/v2v_agent/
-  agent/        # Claude orchestration loop, conversation state, prompts
+  agent/        # LLM orchestration loop (provider-switchable), conversation state, prompts
   tools/        # bank tools (mock core-banking API over SQLite)
   guardrails/   # policy gate: auth, action matrix, confirmation, confidence, PII
   rag/          # knowledge-base ingestion, retrieval, search_kb tool
