@@ -10,9 +10,10 @@ regression. That is a deliberate choice over a fine-tuned transformer:
   temperature scaling before its softmax means anything.
 * **It has to run in the voice loop.** Inference is sub-millisecond on CPU and
   adds no latency to a live call.
-* **It has to be defensible.** The features are inspectable, training is seconds,
-  and the artefact is 2 MB — so it can be committed, versioned, and diffed like
-  any other part of the release.
+* **It has to be defensible.** The features are inspectable and training takes
+  seconds, so the artefact itself is never committed — `make train-intent`
+  rebuilds it from the training sample under version control, which is the part
+  that is actually reviewable.
 
 Character n-grams matter more than usual: this reads speech-to-text output, so
 "transfered", "pin numbre" and clipped words are the normal case rather than the
@@ -62,10 +63,10 @@ def build_pipeline() -> Any:
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import Pipeline, make_union
 
-    # Feature counts are capped so the trained artefact stays small enough to
-    # commit and diff (the coefficient matrix is classes x features, and 78
-    # classes multiplies quickly). Uncapped char n-grams cost ~7 MB for under a
-    # point of accuracy.
+    # Feature counts are capped to keep the trained artefact small and training
+    # fast (the coefficient matrix is classes x features, and 78 classes
+    # multiplies quickly). Uncapped char n-grams add ~7 MB for under a point of
+    # accuracy.
     features = make_union(
         TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1, max_features=12_000),
         # Character n-grams carry the load on transcription noise.
@@ -117,19 +118,23 @@ class IntentClassifier:
 
     @classmethod
     def load(cls, path: Path | None = None) -> IntentClassifier | None:
-        """Return None when no model has been trained — the caller degrades.
+        """Return None when no model is available — the caller degrades.
 
-        The agent must work without this. An untrained checkout loses the
+        The agent must work without this. A checkout with no trained artifact,
+        or one without the ``ml`` extra installed to unpickle it, loses the
         confidence signal, not the ability to take a call, and the *other*
         handoff triggers (explicit request, risk disclosure, repeated failure)
         are unaffected.
         """
-        import joblib
-
         source = path or MODEL_PATH
         if not source.exists():
             return None
-        return cls(joblib.load(source))
+        try:
+            import joblib
+
+            return cls(joblib.load(source))
+        except ImportError:
+            return None
 
     def predict(self, text: str) -> Prediction:
         probabilities = self._model.predict_proba([text])[0]

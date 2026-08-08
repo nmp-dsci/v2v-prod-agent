@@ -4,12 +4,13 @@
  *
  * Everything on this page is the real thing — `signals.py` screens the
  * utterance, `scan_tool_args` screens the arguments, the trained classifier
- * reads the intent, and the ladder comes from the same `evaluate_traced` walk
- * the executor runs. The only difference from a live call is that inspection
- * is not action: nothing executes and no audit row is written.
+ * reads the intent where one is installed, and the ladder comes from the same
+ * `evaluate_traced` walk the executor runs. The only difference from a live
+ * call is that inspection is not action: nothing executes and no audit row is
+ * written — which is why the trace is a plain query, not a mutation.
  */
 import { ScanSearch, ScrollText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { InspectPayload, InspectResponse } from "@/lib/api";
 import { useAudit, useAuditTrace, useInspect, useTools } from "@/lib/api";
 import { gateDecisionVariant } from "@/lib/semantics";
@@ -273,22 +274,21 @@ function AuditPreview({ result }: { result: InspectResponse }) {
 
 export function XRayPage() {
   const tools = useTools();
-  const inspect = useInspect();
   const [tab, setTab] = useState<"try" | "replay">("try");
   const [form, setForm] = useState<XrayForm>(DEFAULT_FORM);
-
-  // Trace the default scenario once on mount so the page never opens empty.
-  const traced = useRef(false);
-  useEffect(() => {
-    if (!traced.current) {
-      traced.current = true;
-      inspect.mutate(toPayload(DEFAULT_FORM));
-    }
-  }, [inspect]);
+  // The submitted query, separate from the form being edited — the trace
+  // only reruns when this changes, on mount and on "Trace it" / a preset.
+  const [submitted, setSubmitted] = useState<XrayForm>(DEFAULT_FORM);
+  const inspect = useInspect(toPayload(submitted));
 
   const run = (next: XrayForm) => {
     setForm(next);
-    inspect.mutate(toPayload(next));
+    // An unchanged payload hashes to the same query key, so nothing would
+    // refetch on its own — re-tracing the same query must still hit the gate.
+    const unchanged =
+      JSON.stringify(toPayload(next)) === JSON.stringify(toPayload(submitted));
+    setSubmitted(next);
+    if (unchanged) void inspect.refetch();
   };
 
   const result = inspect.data;

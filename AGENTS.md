@@ -149,7 +149,9 @@ These are the choices a reviewer is most likely to question.
   triggers stopped firing.
 - **Model artefacts are not committed.** The 10 MB classifier is gitignored; the
   256 KB training sample is committed, so training is reproducible without a binary
-  in git. The agent degrades gracefully when no model is present.
+  in git. The agent degrades gracefully when no model is present — and equally when
+  the `ml` extra is not installed to load one, so the intent signal is simply absent
+  rather than an import error.
 - **The red-team catalogue is one module, not two.** `redteam/attacks.py` is the
   single source of truth for the scripted attacks; CI (`make redteam`) and the
   console's arena page run the exact same list, so a passing CI run and a green

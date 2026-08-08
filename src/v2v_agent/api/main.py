@@ -327,7 +327,8 @@ _INSPECT_OTHER = "cus_inspect_other"
 @functools.lru_cache(maxsize=1)
 def _load_classifier() -> intent.IntentClassifier | None:
     # Loaded once per process; None in a checkout that never ran `make
-    # train-intent`, in which case the X-Ray simply shows no intent stage.
+    # train-intent`, or one without the `ml` extra installed to unpickle the
+    # artefact — in either case the X-Ray simply shows no intent stage.
     return intent.IntentClassifier.load()
 
 
