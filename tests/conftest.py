@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from v2v_agent import store
 from v2v_agent.api.main import app, get_settings
-from v2v_agent.config import Settings, load_settings
+from v2v_agent.config import PROVIDER_MODEL_DEFAULTS, Settings
 
 
 @pytest.fixture(autouse=True)
@@ -29,6 +29,28 @@ def no_trained_classifier(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(intent.IntentClassifier, "load", staticmethod(lambda path=None: None))
 
 
+@pytest.fixture(autouse=True)
+def no_shell_llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The suite must behave the same regardless of the developer's shell.
+
+    Anything constructing a session or settings object calls `load_settings()`,
+    which reads the environment — so a stray LLM_PROVIDER, model override, or
+    API key would change (or, for an unsupported provider, break) test
+    behaviour. Strip them all: every test sees the default provider with no
+    credentials, i.e. deterministic offline behaviour. Tests that care about
+    these variables set them explicitly via monkeypatch.
+    """
+    for var in (
+        "LLM_PROVIDER",
+        "V2V_AGENT_MODEL",
+        "V2V_JUDGE_MODEL",
+        "V2V_FAST_MODEL",
+        "ANTHROPIC_API_KEY",
+        "DEEPSEEK_API_KEY",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+
 @pytest.fixture
 def db_path(tmp_path: Path) -> Path:
     return tmp_path / "test_bank.db"
@@ -44,15 +66,16 @@ def conn(db_path: Path) -> Iterator[sqlite3.Connection]:
 
 @pytest.fixture
 def client(db_path: Path) -> Iterator[TestClient]:
-    base = load_settings()
-    # Provider and keys are pinned so the suite behaves the same regardless of
-    # what LLM_PROVIDER or API keys happen to be in the developer's shell.
+    # Provider, models, and keys are pinned so the suite behaves the same
+    # regardless of what LLM_PROVIDER, V2V_*_MODEL, or API keys happen to be
+    # in the developer's shell.
+    models = PROVIDER_MODEL_DEFAULTS["deepseek"]
     override = Settings(
         db_path=db_path,
         llm_provider="deepseek",
-        agent_model=base.agent_model,
-        judge_model=base.judge_model,
-        fast_model=base.fast_model,
+        agent_model=models["agent"],
+        judge_model=models["judge"],
+        fast_model=models["fast"],
         anthropic_api_key=None,
         deepseek_api_key=None,
     )
