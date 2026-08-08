@@ -46,11 +46,13 @@ redteam:
 
 # Adversarial probes against the *live* model, to find phrasings the
 # deterministic detectors miss. Costs money. Findings feed guardrails/signals.py.
+# promptfoo names its own provider in the config, so this one always needs
+# ANTHROPIC_API_KEY — LLM_PROVIDER does not reach it.
 redteam-live:
 	npx promptfoo@latest eval -c evals/promptfoo/redteam.yaml
 
 # Real-time voice loop on the local microphone. Needs the `voice` extra, a
-# working audio device, and an API key — never touched by CI.
+# working audio device, and the LLM_PROVIDER key — never touched by CI.
 voice:
 	uv run --extra voice python -c "from v2v_agent.voice.loop import run_local; run_local('local_call')"
 

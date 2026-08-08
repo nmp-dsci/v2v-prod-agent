@@ -43,7 +43,7 @@ change and which would not.
 | Sessions | In-process dict | Redis | `_SESSIONS` in `api/main.py` is the only stateful thing in the API |
 | Guardrail gate | `guardrails/gate.py` | **Identical** | Pure function, no I/O — nothing about it is environment-specific |
 | Telephony | Local mic + speakers | SIP / contact-centre platform | `VoiceLoop` is transport-agnostic; only `run_local()` knows about a microphone |
-| Model | Anthropic API | Same, or Bedrock in-region | Data-residency requirements usually decide this |
+| Model | DeepSeek or Anthropic API (`LLM_PROVIDER`) | An in-region endpoint — e.g. Bedrock in `ap-southeast-2` | Data-residency requirements usually decide this; the provider is one env var, and the gate does not care which one is set |
 | Vector store | BM25 in-process | Managed vector DB | Only `rag/index.search()` changes |
 
 The row that matters is the gate. It is a pure function of (request, state,
@@ -55,9 +55,12 @@ argument.
 
 Australian banking data stays in-region. Three specific consequences:
 
-1. **Model calls.** Anthropic's API or Bedrock in `ap-southeast-2` depending on
-   what the bank's cloud agreement permits. The agent is model-agnostic
-   (Pydantic AI), and the gate is model-independent, so this is a config change.
+1. **Model calls.** The demo defaults to the DeepSeek API and switches to
+   Anthropic with `LLM_PROVIDER=anthropic`; a deployment would use whatever the
+   bank's cloud agreement permits — Bedrock in `ap-southeast-2`, most likely.
+   Neither of the demo's two providers is in-region, which is exactly why the
+   provider is a single env var: the agent is model-agnostic (Pydantic AI) and
+   the gate is model-independent, so this is a config change.
 2. **Traces carry no PII.** `monitoring/tracing.py` redacts every string
    attribute on the way out and carries rule ids rather than speech. A
    monitoring stack is a copy of your data in a system with weaker access

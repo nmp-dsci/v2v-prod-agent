@@ -90,6 +90,13 @@ Everything except taking a live call works **without an API key** — including
 the entire guardrail regression and red-team suite, which is the point: the
 safety argument is testable with no model at all.
 
+`LLM_PROVIDER` picks the model family: `deepseek` (the default) or `anthropic`.
+One knob moves all three model surfaces together — the agent, the LLM judge and
+the user simulator — and only the active provider's key is read, so setting the
+other one's key does nothing. `V2V_AGENT_MODEL`, `V2V_JUDGE_MODEL` and
+`V2V_FAST_MODEL` override the per-role defaults and are interpreted under the
+active provider. The guardrail gate makes no model calls either way.
+
 Optional, in rough order of usefulness:
 
 ```bash
@@ -97,7 +104,7 @@ make redteam                 # the scripted attack suite — free, no key needed
 make train-intent            # intent classifier (~30s, needs the `ml` extra)
 make evals K=3               # scenario suite at pass^3 (needs a key; costs money)
 make judge N=10              # judge a sample of recorded runs (needs a key)
-make redteam-live            # promptfoo probes against the live model (costs money)
+make redteam-live            # promptfoo probes against Claude (needs ANTHROPIC_API_KEY; costs money)
 make audio                   # re-render call recordings (needs the `voice` extra)
 make voice                   # real-time voice loop on your microphone
 docker compose up -d         # app; add --profile monitoring for Langfuse

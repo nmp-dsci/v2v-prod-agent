@@ -89,6 +89,8 @@ and the bank is fictional throughout. Every component maps to a capability area:
   LocalAudioTransport — no telephony needed for the demo.
 - **Guardrails**: custom policy gate + Presidio (PII redaction) + injection screening.
 - **Evals**: custom scenario harness (tau2 pattern) + promptfoo (rubric asserts, red team).
+  promptfoo names its own provider in `evals/promptfoo/redteam.yaml` and stays on Claude
+  regardless of `LLM_PROVIDER` — it probes a model directly, outside the app.
 - **Monitoring**: OpenTelemetry → self-hosted Langfuse (docker-compose); Logfire optional.
 - **Storage**: SQLite mock core-banking DB; local vector store for RAG.
 
@@ -144,6 +146,16 @@ These are the choices a reviewer is most likely to question.
   not a label — the LLM names intents better, but low confidence is what routes a
   caller to a human. Logistic regression gives usable probabilities directly, runs in
   under a millisecond in the voice loop, and costs nothing per turn.
+- **One provider knob, no fallback.** `LLM_PROVIDER` (default `deepseek`) moves the
+  graded agent, the judge and the user simulator together; an unknown value fails
+  loudly rather than defaulting. The judge deliberately follows the provider too —
+  cross-family grading would avoid self-preference bias, but a second key and a
+  second bill for an *advisory* verdict is not worth it here. If the active
+  provider's key is missing the system degrades to its offline behaviour; it never
+  reaches for the other provider's key, so a checkout can never silently answer on
+  a model nobody configured. Both providers default to a tool-calling model
+  (`deepseek-chat`, not `deepseek-reasoner`) because the agent's tools and the
+  judge's structured verdict both need one.
 - **Containment is reported, never optimised.** Per the Klarna lesson above, a
   containment rate above 95% raises a warning: it nearly always means the handoff
   triggers stopped firing.
