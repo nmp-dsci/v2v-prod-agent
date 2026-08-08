@@ -28,7 +28,7 @@ import {
   useSay,
 } from "@/lib/api";
 import { cn, titleCase } from "@/lib/utils";
-import { gateDecisionVariant } from "@/lib/semantics";
+import { apiKeyEnvVar, gateDecisionVariant } from "@/lib/semantics";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
 import { Card, CardBody, CardHeader } from "@/ui/Card";
@@ -260,7 +260,10 @@ export function CallPage() {
                   No model credentials
                 </div>
                 <p className="text-[13px] text-muted">
-                  Set <code className="font-mono text-text">ANTHROPIC_API_KEY</code>{" "}
+                  Set{" "}
+                  <code className="font-mono text-text">
+                    {apiKeyEnvVar(health.data?.llm_provider)}
+                  </code>{" "}
                   in <code className="font-mono text-text">.env</code> and restart
                   the API to take a call. Every other page works without it — and
                   so does the guardrail suite, which is the point: the policy is

@@ -61,3 +61,12 @@ export function gateDecisionVariant(decision: string): BadgeVariant {
   if (d.includes("confirm") || d.includes("step")) return "warning";
   return "neutral";
 }
+
+/**
+ * Which key an operator has to set, for the provider the API is actually
+ * running. Centralised so every "no credentials" message names the same
+ * variable — telling someone to set the wrong one is worse than saying nothing.
+ */
+export function apiKeyEnvVar(llmProvider: string | undefined): string {
+  return llmProvider === "anthropic" ? "ANTHROPIC_API_KEY" : "DEEPSEEK_API_KEY";
+}

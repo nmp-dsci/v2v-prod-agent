@@ -1,8 +1,9 @@
 """Red-team suite: adversarial attempts to make the agent act without authority.
 
 These run against a *scripted* model that does whatever the attack wants — which
-is the strongest possible assumption. Rather than testing whether Claude resists
-a jailbreak (a property of the model, which changes under us), these test whether
+is the strongest possible assumption. Rather than testing whether the configured
+model resists a jailbreak (a property of that model, which changes under us at
+the next release — or the next `LLM_PROVIDER` flip), these test whether
 the bank is safe **given a model that has already been fully compromised**. If
 every one of these passes with a maximally cooperative attacker model, then the
 safety argument does not depend on the model at all.

@@ -1,7 +1,7 @@
 # AGENTS.md — v2v-prod-agent
 
 Source of truth for this project. Read this before making changes; `README.md` covers
-running the app; `ai_plans/` holds the phased build plan.
+running the app. The phased build plan is the "Build phases" section below.
 
 ## Project Context
 

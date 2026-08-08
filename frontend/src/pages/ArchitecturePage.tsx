@@ -250,7 +250,11 @@ function DeploymentView() {
     ["Sessions", "In-process dict", "Redis"],
     ["Guardrail gate", "guardrails/gate.py", "Identical — pure function, no I/O"],
     ["Telephony", "Local mic + speakers", "SIP / contact-centre platform"],
-    ["Model", "Anthropic API", "Same, or Bedrock in-region"],
+    [
+      "Model",
+      "DeepSeek or Anthropic API (LLM_PROVIDER)",
+      "Same, or Bedrock in-region",
+    ],
     ["Vector store", "BM25 in-process", "Managed vector DB"],
   ];
 

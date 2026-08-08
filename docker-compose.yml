@@ -15,6 +15,10 @@ services:
     ports:
       - "8000:8000"
     environment:
+      # Both keys are forwarded, but only the LLM_PROVIDER one is ever read —
+      # the container must not fall back to the other family's credentials.
+      LLM_PROVIDER: ${LLM_PROVIDER:-deepseek}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       V2V_DB_PATH: /data/bank.db
       # Unset by default: the app must run with no monitoring stack at all.
