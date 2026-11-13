@@ -191,3 +191,12 @@ trace, the executor, decision replay, the scripted red-team suite (`make
 redteam`), the run graph, RAG, the classifier, the voice layer and the metrics —
 passes the full test suite. The Kokoro batch pipeline has been run for real and
 its output is committed.
+
+## Quick reference
+
+- **Package manager:** `uv` — `uv sync`, `uv add`, `uv run`
+- **Lint/format:** `uv run ruff format . && uv run ruff check . --fix`
+- **Types:** `uv run mypy src` (strict) · **Tests:** `uv run pytest -q`
+- **Secrets:** `.env` (never commit) — see `.env.example`
+- **Guardrail gate is deterministic** — no LLM calls inside `src/v2v_agent/guardrails/`
+- **LLM-dependent evals** live in `evals/`, not `tests/` (tests mock all external calls)
