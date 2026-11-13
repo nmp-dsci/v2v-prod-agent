@@ -381,6 +381,7 @@ def environment(settings: Settings | None = None) -> dict[str, Any]:
         "intent_model_trained": MODEL_PATH.exists(),
         "call_audio_rendered": bool(audio.load_manifest()),
         "llm_credentials": resolved.has_llm_credentials,
+        "llm_provider": resolved.llm_provider,
         "extras": {
             "ml": _installed("sklearn"),
             "voice": _installed("kokoro") and _installed("faster_whisper"),
@@ -392,9 +393,9 @@ def environment(settings: Settings | None = None) -> dict[str, Any]:
             for item in (
                 None
                 if resolved.has_llm_credentials
-                else "No ANTHROPIC_API_KEY: live calls, scenario evals and the judge "
-                "cannot run. Everything deterministic — the gate, the red team, RAG, "
-                "the classifier, the metrics — works without one.",
+                else f"No {resolved.api_key_env_var}: live calls, scenario evals and "
+                "the judge cannot run. Everything deterministic — the gate, the red "
+                "team, RAG, the classifier, the metrics — works without one.",
                 None
                 if MODEL_PATH.exists()
                 else "No trained intent classifier: the agent still takes calls, but "

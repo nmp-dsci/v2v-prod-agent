@@ -53,7 +53,7 @@ def build_agent(
     """Construct the agent. `model` overrides config — tests pass a stub model here."""
     resolved = settings or load_settings()
     agent: Agent[CallDeps, str] = Agent(
-        model or f"anthropic:{resolved.agent_model}",
+        model or resolved.agent_model_id,
         deps_type=CallDeps,
         system_prompt=SYSTEM_PROMPT,
     )

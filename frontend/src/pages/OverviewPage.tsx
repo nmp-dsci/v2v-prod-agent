@@ -138,6 +138,10 @@ function HealthPanel() {
       </span>,
     ],
     [
+      "LLM provider",
+      <span key="p" className="font-mono text-xs">{data.llm_provider}</span>,
+    ],
+    [
       "LLM credentials",
       <Badge key="c" variant={data.llm_credentials ? "success" : "warning"}>
         {data.llm_credentials ? "configured" : "absent"}

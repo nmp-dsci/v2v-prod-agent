@@ -9,6 +9,7 @@
 import { Gavel, Workflow } from "lucide-react";
 import { useState } from "react";
 import { useHealth, useJudgeRun, useRunGraph, useRuns } from "@/lib/api";
+import { apiKeyEnvVar } from "@/lib/semantics";
 import { cn, formatTimestamp } from "@/lib/utils";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
@@ -109,7 +110,7 @@ export function RunsPage() {
                     title={
                       hasCredentials
                         ? "Score this run against the rubric"
-                        : "Set ANTHROPIC_API_KEY to judge a run"
+                        : `Set ${apiKeyEnvVar(health.data?.llm_provider)} to judge a run`
                     }
                   >
                     <Gavel className="size-3.5" />

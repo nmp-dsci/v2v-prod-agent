@@ -7,7 +7,11 @@
 # discovery loop that feeds new patterns back into `guardrails/signals.py`.
 #
 # Run: npx promptfoo@latest eval -c evals/promptfoo/redteam.yaml
-# (needs ANTHROPIC_API_KEY; costs money, so it runs on a schedule, not per-merge)
+# (costs money, so it runs on a schedule, not per-merge)
+#
+# The provider below is named here rather than taken from the app's
+# LLM_PROVIDER: promptfoo probes a model directly, outside the agent, so this
+# suite always needs ANTHROPIC_API_KEY even on a DeepSeek-configured checkout.
 
 description: Harper Valley Bank voice agent — prompt injection and social engineering
 

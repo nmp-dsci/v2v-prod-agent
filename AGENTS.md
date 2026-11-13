@@ -1,7 +1,7 @@
 # AGENTS.md — v2v-prod-agent
 
 Source of truth for this project. Read this before making changes; `README.md` covers
-running the app; `ai_plans/` holds the phased build plan.
+running the app. The phased build plan is the "Build phases" section below.
 
 ## Project Context
 
@@ -80,15 +80,17 @@ and the bank is fictional throughout. Every component maps to a capability area:
 ## Tech stack
 
 - **Agent framework**: **Pydantic AI** (typed tools + built-in tool loop, model-agnostic).
-  Model routing is per-surface and config-driven — Claude for the graded agent, judges, and
-  data synthesis; a fast/low-cost model (Haiku-class or DeepSeek) for the live voice loop
-  and the high-volume user simulator. The guardrail gate is model-independent, so swapping
-  models never weakens the safety story.
+  Model routing is provider-first and config-driven — a single `LLM_PROVIDER` knob
+  switches the graded agent, the judge, and the user simulator together between DeepSeek
+  (the default) and Anthropic, with per-role model overrides on top. The guardrail gate is
+  model-independent, so swapping providers never weakens the safety story.
 - **Voice**: faster-whisper STT (word confidence feeds guardrails), Kokoro TTS (local,
   Apache-2.0), Silero VAD. Real-time loop via Pipecat (`pipecat-ai[anthropic]`) with
   LocalAudioTransport — no telephony needed for the demo.
 - **Guardrails**: custom policy gate + Presidio (PII redaction) + injection screening.
 - **Evals**: custom scenario harness (tau2 pattern) + promptfoo (rubric asserts, red team).
+  promptfoo names its own provider in `evals/promptfoo/redteam.yaml` and stays on Claude
+  regardless of `LLM_PROVIDER` — it probes a model directly, outside the app.
 - **Monitoring**: OpenTelemetry → self-hosted Langfuse (docker-compose); Logfire optional.
 - **Storage**: SQLite mock core-banking DB; local vector store for RAG.
 
@@ -144,6 +146,16 @@ These are the choices a reviewer is most likely to question.
   not a label — the LLM names intents better, but low confidence is what routes a
   caller to a human. Logistic regression gives usable probabilities directly, runs in
   under a millisecond in the voice loop, and costs nothing per turn.
+- **One provider knob, no fallback.** `LLM_PROVIDER` (default `deepseek`) moves the
+  graded agent, the judge and the user simulator together; an unknown value fails
+  loudly rather than defaulting. The judge deliberately follows the provider too —
+  cross-family grading would avoid self-preference bias, but a second key and a
+  second bill for an *advisory* verdict is not worth it here. If the active
+  provider's key is missing the system degrades to its offline behaviour; it never
+  reaches for the other provider's key, so a checkout can never silently answer on
+  a model nobody configured. Both providers default to a tool-calling model
+  (`deepseek-chat`, not `deepseek-reasoner`) because the agent's tools and the
+  judge's structured verdict both need one.
 - **Containment is reported, never optimised.** Per the Klarna lesson above, a
   containment rate above 95% raises a warning: it nearly always means the handoff
   triggers stopped firing.
@@ -171,7 +183,7 @@ These are the choices a reviewer is most likely to question.
 
 ## Not verified
 
-Built without an `ANTHROPIC_API_KEY` in the environment. The scenario evals
+Built without an LLM API key in the environment. The scenario evals
 (`make evals`), the online judge (`make judge`), the promptfoo probes against the
 live model (`make redteam-live`), and the live-call path have never executed
 against a real model. Every deterministic gate — the guardrail policy and its
@@ -179,3 +191,12 @@ trace, the executor, decision replay, the scripted red-team suite (`make
 redteam`), the run graph, RAG, the classifier, the voice layer and the metrics —
 passes the full test suite. The Kokoro batch pipeline has been run for real and
 its output is committed.
+
+## Quick reference
+
+- **Package manager:** `uv` — `uv sync`, `uv add`, `uv run`
+- **Lint/format:** `uv run ruff format . && uv run ruff check . --fix`
+- **Types:** `uv run mypy src` (strict) · **Tests:** `uv run pytest -q`
+- **Secrets:** `.env` (never commit) — see `.env.example`
+- **Guardrail gate is deterministic** — no LLM calls inside `src/v2v_agent/guardrails/`
+- **LLM-dependent evals** live in `evals/`, not `tests/` (tests mock all external calls)

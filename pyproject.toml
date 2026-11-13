@@ -8,7 +8,7 @@ dependencies = [
     "anthropic>=0.71.0",
     "fastapi>=0.141.1",
     "pydantic>=2.7",
-    "pydantic-ai-slim[anthropic]>=2.22.0",
+    "pydantic-ai-slim[anthropic,openai]>=2.22.0",
     "uvicorn[standard]>=0.52.0",
 ]
 

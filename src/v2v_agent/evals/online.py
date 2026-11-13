@@ -54,7 +54,7 @@ async def judge_run(
         "mean": verdict.mean,
         "blocking_issue": verdict.blocking_issue,
         "summary": verdict.summary,
-        "model": settings.judge_model,
+        "model": settings.judge_model_id,
     }
     store.append_run_event(
         conn,
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = load_settings()
     if not settings.has_llm_credentials:
-        print("ANTHROPIC_API_KEY is not set — the judge needs a live model.")
+        print(f"{settings.api_key_env_var} is not set — the judge needs a live model.")
         return 1
 
     with store.connect(settings.db_path) as conn:

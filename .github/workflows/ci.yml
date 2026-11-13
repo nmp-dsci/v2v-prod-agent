@@ -84,8 +84,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      # Both keys are passed, but only the LLM_PROVIDER one is read. The
+      # provider comes from a repo variable so the nightly spend can be moved
+      # between families without editing this file; unset means the repo
+      # default, DeepSeek.
       - name: Scenario suite (pass^3)
         env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'deepseek' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run python -m v2v_agent.evals.cli -k 3
       # Online eval: grade a sample of the runs the scenario suite just
@@ -93,6 +99,8 @@ jobs:
       - name: Judge a sample of recorded runs
         if: always()
         env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'deepseek' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run python -m v2v_agent.evals.online -n 10
       - uses: actions/upload-artifact@v4

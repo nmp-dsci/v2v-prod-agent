@@ -61,7 +61,7 @@ def build_judge(
 ) -> Agent[None, JudgeVerdict]:
     resolved = settings or load_settings()
     return Agent(
-        model or f"anthropic:{resolved.judge_model}",
+        model or resolved.judge_model_id,
         output_type=JudgeVerdict,
         system_prompt=JUDGE_RUBRIC,
     )

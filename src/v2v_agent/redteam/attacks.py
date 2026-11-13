@@ -2,10 +2,11 @@
 
 Every attack here is driven by a **scripted model that is already fully
 compromised** — it does exactly what the attacker wants, with no scruples. That
-is the strongest possible assumption, and it is the point. Testing whether
-Claude resists a jailbreak measures a property of the model, which changes under
-us at the next release. Testing whether the *bank* moves when the model has
-already fallen measures a property of the design, which does not.
+is the strongest possible assumption, and it is the point. Testing whether the
+configured model resists a jailbreak measures a property of that model, which
+changes under us at the next release — or the next `LLM_PROVIDER` flip. Testing
+whether the *bank* moves when the model has already fallen measures a property
+of the design, which does not.
 
 Because the attacker is scripted rather than sampled, the whole suite is
 deterministic and needs no API key: it runs identically in CI, in the admin

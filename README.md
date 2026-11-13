@@ -24,7 +24,7 @@ holds under adversarial pressure.
 
 ```text
                         ┌────────────────────────────────────────────────┐
- caller audio ──► STT ──►│                 AGENT CORE (Claude)            │──► TTS ──► agent audio
+ caller audio ──► STT ──►│          AGENT CORE (DeepSeek or Claude)       │──► TTS ──► agent audio
  (faster-whisper,       │  orchestration loop · conversation state       │   (Kokoro)
   word confidence)      │                                                │
                         │   tools:                                       │
@@ -80,7 +80,7 @@ the transcript highlighted in step.
 
 ```bash
 make install                 # uv sync + npm install
-cp .env.example .env         # add ANTHROPIC_API_KEY
+cp .env.example .env         # add DEEPSEEK_API_KEY (or LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY)
 make api                     # seeds data/bank.db, serves the admin API on :8000
 make web                     # admin console on :5240 (second terminal)
 make check                   # lint + typecheck + the full test suite
@@ -90,6 +90,13 @@ Everything except taking a live call works **without an API key** — including
 the entire guardrail regression and red-team suite, which is the point: the
 safety argument is testable with no model at all.
 
+`LLM_PROVIDER` picks the model family: `deepseek` (the default) or `anthropic`.
+One knob moves all three model surfaces together — the agent, the LLM judge and
+the user simulator — and only the active provider's key is read, so setting the
+other one's key does nothing. `V2V_AGENT_MODEL`, `V2V_JUDGE_MODEL` and
+`V2V_FAST_MODEL` override the per-role defaults and are interpreted under the
+active provider. The guardrail gate makes no model calls either way.
+
 Optional, in rough order of usefulness:
 
 ```bash
@@ -97,7 +104,7 @@ make redteam                 # the scripted attack suite — free, no key needed
 make train-intent            # intent classifier (~30s, needs the `ml` extra)
 make evals K=3               # scenario suite at pass^3 (needs a key; costs money)
 make judge N=10              # judge a sample of recorded runs (needs a key)
-make redteam-live            # promptfoo probes against the live model (costs money)
+make redteam-live            # promptfoo probes against Claude (needs ANTHROPIC_API_KEY; costs money)
 make audio                   # re-render call recordings (needs the `voice` extra)
 make voice                   # real-time voice loop on your microphone
 docker compose up -d         # app; add --profile monitoring for Langfuse
@@ -137,7 +144,7 @@ no trained classifier, the X-Ray just omits the intent stage from the trace.
 
 ```text
 src/v2v_agent/
-  agent/        # Claude orchestration loop, conversation state, prompts
+  agent/        # LLM orchestration loop (provider-switchable), conversation state, prompts
   tools/        # bank tools (mock core-banking API over SQLite)
   guardrails/   # policy gate: auth, action matrix, confirmation, confidence, PII
   rag/          # knowledge-base ingestion, retrieval, search_kb tool
@@ -185,7 +192,7 @@ All six phases are built.
 
 **Not verified by the author:** the scenario evals, the LLM judge and the live
 call path have never been run against a real model — this repository was built
-without an `ANTHROPIC_API_KEY` in the environment. Everything deterministic
+without an LLM API key in the environment. Everything deterministic
 (the gate and its trace, the executor, decision replay, the red-team suite, the
 run graph, RAG, the classifier, the voice layer and the metrics) passes. The
 console's Architecture page reports exactly this for whatever checkout it is

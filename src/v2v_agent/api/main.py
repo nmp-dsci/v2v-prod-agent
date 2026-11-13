@@ -92,6 +92,7 @@ def health(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
         "db_path": str(settings.db_path),
         "db_exists": settings.db_path.exists(),
         "llm_credentials": settings.has_llm_credentials,
+        "llm_provider": settings.llm_provider,
         "models": {
             "agent": settings.agent_model,
             "judge": settings.judge_model,
@@ -247,7 +248,8 @@ async def run_simulator(
         return {
             "scenario_id": scenario.id,
             "status": "no_credentials",
-            "detail": "Set ANTHROPIC_API_KEY in .env to run scenarios against a live model.",
+            "detail": f"Set {settings.api_key_env_var} in .env to run scenarios "
+            "against a live model.",
             "persona": scenario.persona,
             "user_goal": scenario.user_goal,
             "assertions": scenario.assertions,
@@ -297,7 +299,7 @@ async def call_say(
     if not settings.has_llm_credentials:
         raise HTTPException(
             status_code=503,
-            detail="ANTHROPIC_API_KEY is not set — the agent needs a live model.",
+            detail=f"{settings.api_key_env_var} is not set — the agent needs a live model.",
         )
 
     session = _SESSIONS.get(body.call_id)
@@ -488,7 +490,7 @@ async def judge_run(
     if not settings.has_llm_credentials:
         raise HTTPException(
             status_code=503,
-            detail="ANTHROPIC_API_KEY is not set — the judge needs a live model.",
+            detail=f"{settings.api_key_env_var} is not set — the judge needs a live model.",
         )
 
     # Same function the nightly sampler calls, so an on-demand verdict and a

@@ -46,7 +46,7 @@ function EnvironmentStrip({ arch }: { arch: Architecture }) {
     { label: "bank seeded", ok: env.db_seeded },
     { label: "intent model trained", ok: env.intent_model_trained },
     { label: "call audio rendered", ok: env.call_audio_rendered },
-    { label: "model credentials", ok: env.llm_credentials },
+    { label: `${env.llm_provider} credentials`, ok: env.llm_credentials },
     ...Object.entries(env.extras).map(([name, ok]) => ({
       label: `${name} extra`,
       ok,
@@ -250,7 +250,11 @@ function DeploymentView() {
     ["Sessions", "In-process dict", "Redis"],
     ["Guardrail gate", "guardrails/gate.py", "Identical — pure function, no I/O"],
     ["Telephony", "Local mic + speakers", "SIP / contact-centre platform"],
-    ["Model", "Anthropic API", "Same, or Bedrock in-region"],
+    [
+      "Model",
+      "DeepSeek or Anthropic API (LLM_PROVIDER)",
+      "Same, or Bedrock in-region",
+    ],
     ["Vector store", "BM25 in-process", "Managed vector DB"],
   ];
 
